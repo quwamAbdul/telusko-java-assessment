@@ -6,22 +6,23 @@ import java.util.Locale;
 
 /** Business rules live here, independent of terminal input/output. */
 public final class Inventory {
-    private final List<Equipment> equipment = new ArrayList<>();
+    private final List<Equipment> equipments = new ArrayList<>();
+
     private int nextId = 1;
 
     public Equipment add(String name, Category category, int quantity) {
         Equipment item = new Equipment(nextId, name, category, quantity);
-        equipment.add(item);
+        equipments.add(item);
         nextId++;
         return item;
     }
 
     public List<Equipment> list() {
-        return List.copyOf(equipment);
+        return List.copyOf(equipments);
     }
 
     public Equipment find(int id) {
-        for (Equipment item : equipment) {
+        for (Equipment item : equipments) {
             if (item.getId() == id) return item;
         }
         throw new IllegalArgumentException("No equipment with ID " + id + ".");
@@ -33,19 +34,23 @@ public final class Inventory {
         }
         List<Equipment> matches = new ArrayList<>();
         String normalized = query.trim().toLowerCase(Locale.ROOT);
-        for (Equipment item : equipment) {
+        for (Equipment item : equipments) {
             if (item.getName().toLowerCase(Locale.ROOT).contains(normalized)) matches.add(item);
         }
         return matches;
     }
 
-    public void borrow(int id, int quantity) { find(id).borrow(quantity); }
+    public void borrow(int id, int quantity) {
+         find(id).borrow(quantity); 
+        } // add borrower info as arg
+    
+    
     public void returnUnits(int id, int quantity) { find(id).returnUnits(quantity); }
 
     public long[] totals() {
         // Fixed positions: total, available, borrowed. An assessment task replaces this with a named type.
         long[] counts = new long[3];
-        for (Equipment item : equipment) {
+        for (Equipment item : equipments) {
             counts[0] += item.getTotal();
             counts[1] += item.getAvailable();
             counts[2] += item.getBorrowed();
