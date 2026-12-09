@@ -6,8 +6,10 @@ public final class InventoryTest {
 
     public static void main(String[] args) {
         Inventory inventory = new Inventory();
+        InventorySummary inventorySummary = new InventorySummary(inventory);
         check(inventory.list().isEmpty(), "starts empty");
-        check(inventory.totals()[0] == 0, "empty totals");
+        check(inventorySummary.summary()[0] == 0, "empty totals");
+        // check(inventory.totals()[0] == 0, "empty totals");
         rejects(() -> inventory.add(" ", Category.TOOL, 2));
         rejects(() -> inventory.add("Drill", null, 2));
         rejects(() -> inventory.add("Drill", Category.TOOL, 0));
@@ -33,8 +35,10 @@ public final class InventoryTest {
         inventory.returnUnits(1, 2);
         rejects(() -> inventory.returnUnits(1, 1));
         inventory.add("Laptop", Category.COMPUTER, Integer.MAX_VALUE);
-        check(inventory.totals()[0] == 2147483650L, "aggregate uses long without overflow");
-        check(inventory.totals()[0] == inventory.totals()[1] + inventory.totals()[2], "stock invariant");
+        // check(inventory.totals()[0] == 2147483650L, "aggregate uses long without overflow");
+        check(inventorySummary.summary()[0] == 2147483650L, "aggregate uses long without overflow");
+        // check(inventory.totals()[0] == inventory.totals()[1] + inventory.totals()[2], "stock invariant");
+        check(inventorySummary.summary()[0] == inventorySummary.summary()[1] + inventorySummary.summary()[2], "stock invariant");
         try {
             inventory.list().clear();
             throw new AssertionError("list must protect collection membership");
