@@ -10,14 +10,17 @@ public final class Main {
     private final BorrowerManager borrower;
     private final Loan loan;
     private final LoanPolicy loanPolicy;
+    private final InventorySummary inventorySummary;
 
 
-    private Main(Scanner input, Inventory inventory, BorrowerManager borrower, Loan loan, LoanPolicy loanPolicy) {
+    private Main(Scanner input, Inventory inventory, BorrowerManager borrower, 
+                    Loan loan, LoanPolicy loanPolicy, InventorySummary inventorySummary) {
         this.input = input;
         this.inventory = inventory;
         this.borrower = borrower;
         this.loan = loan;
         this.loanPolicy = loanPolicy;
+        this.inventorySummary = inventorySummary;
     }
 
     public static void main(String[] args) {
@@ -42,9 +45,12 @@ public final class Main {
         // and passing in the inventory and borrowerManager as parameters. Cool, right?
         Loan loan = new Loan(inventory, borrower, loanPolicy);
 
+        InventorySummary inventorySummary = new InventorySummary(inventory);
+
+
 
         try (Scanner scanner = new Scanner(System.in)) {
-            new Main(scanner, inventory, borrower, loan, loanPolicy).run();
+            new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary).run();
         }
     }
 
@@ -70,10 +76,13 @@ public final class Main {
                         loan.returnUnits(readInt("Loan ID: "), readInt("Quantity: "));
                         System.out.println("Returned successfully.");
                         break;
+
                     case 6:
-                        long[] counts = inventory.totals();
+                        long[] counts = inventorySummary.summary();
+                        // long[] counts = inventory.totals();
                         System.out.printf("Total: %d | Available: %d | Borrowed: %d%n", counts[0], counts[1], counts[2]);
                         break;
+
                     case 7:
                         printAllLoans(loan.listAllLoans());
                         break;

@@ -5,7 +5,8 @@ import java.util.List;
 import java.util.Locale;
 
 /** Business rules live here, independent of terminal input/output. */
-public final class Inventory {
+// public final class Inventory {
+public class Inventory {
     private final List<Equipment> equipments = new ArrayList<>();
 
     private int nextId = 1;
