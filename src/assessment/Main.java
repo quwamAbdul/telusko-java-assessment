@@ -7,36 +7,34 @@ import java.util.Scanner;
 public final class Main {
     private final Scanner input;
     private final Inventory inventory;
-    private final BorrowerManager borrower;
+    private final Borrower borrower;
     private final Loan loan;
     private final LoanPolicy loanPolicy;
     private final InventorySummary inventorySummary;
+    private final CategorySummary categorySummary;
 
 
-    private Main(Scanner input, Inventory inventory, BorrowerManager borrower, 
-                    Loan loan, LoanPolicy loanPolicy, InventorySummary inventorySummary) {
+    private Main(Scanner input, Inventory inventory, Borrower borrower, 
+                    Loan loan, LoanPolicy loanPolicy, InventorySummary inventorySummary, 
+                    CategorySummary categorySummary) {
+        
         this.input = input;
         this.inventory = inventory;
         this.borrower = borrower;
         this.loan = loan;
         this.loanPolicy = loanPolicy;
         this.inventorySummary = inventorySummary;
+        this.categorySummary = categorySummary;
     }
 
     public static void main(String[] args) {
         Inventory inventory = new Inventory();
-        inventory.add("Laptop", Category.COMPUTER, 3);
-        inventory.add("Microphone", Category.AUDIO, 4);
-        inventory.add("Drill", Category.TOOL, 2);
+
 
         // Add Borrowers
-        BorrowerManager borrower = new BorrowerManager();
-        borrower.addBorrower("Samuel", BorrowerTypes.STUDENT, 0);
-        borrower.addBorrower("Daniel", BorrowerTypes.STAFF, 0);
-        borrower.addBorrower("Alice", BorrowerTypes.STUDENT, 0);
+        Borrower borrower = new Borrower();
 
-        // Here, we initialize the loan policy, which specify the blueprint & implementation for
-        // each borrower type limits
+        // Here, we initialize the standard policy which implements the loan policy for borrower types
         LoanPolicy loanPolicy = new StandardPolicy();
 
         // remember we had two constructors in the Loan class, one that takes in the inventory and
@@ -47,17 +45,17 @@ public final class Main {
 
         InventorySummary inventorySummary = new InventorySummary(inventory);
 
-
+        CategorySummary categorySummary = new CategorySummary(inventory);
 
         try (Scanner scanner = new Scanner(System.in)) {
-            new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary).run();
+            new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary, categorySummary).run();
         }
     }
 
     private void run() {
         System.out.println("Equipment Lending Desk — in-memory Java CLI");
         while (true) {
-            System.out.println("\n1 List | 2 Add | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Borrowers | 0 Exit");
+            System.out.println("\n 1 List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Borrowers | 9 Category Summary | Add Borrower | 0 Exit");
             try {
                 int choice = readInt("Choose: ");
                 switch (choice) {
@@ -90,6 +88,14 @@ public final class Main {
                     case 8:
                         printBorrowers(borrower.allBorrowers());
                         break;
+
+                    case 9:
+                        categorySummary.summary();
+                        break;
+
+                    case 10:
+                        addBorrower();
+
                     default: System.out.println("Choose an option from 0 to 8.");
                 }
             } catch (EndOfInputException exception) {
@@ -112,6 +118,19 @@ public final class Main {
         }
         Equipment item = inventory.add(name, category, readInt("Total units: "));
         System.out.println("Added equipment ID " + item.getId() + ".");
+    }
+
+    private void addBorrower(){
+        // use a try and except block here to return a custome exception
+        // if an illegal argument is passed for the borrower type when adding a borrower
+        try{
+            BorrowerTypes type = BorrowerTypes.valueOf(readLine("Borrower's Type: ").toUpperCase());
+            borrower.addBorrower(readLine("Borrower's Name: "), type);
+        } 
+        
+        catch (IllegalArgumentException e){
+            System.out.println("Invalid borrower type. Please enter STUDENT or STAFF.");
+        }
     }
 
     private String readLine(String prompt) {
@@ -153,11 +172,11 @@ public final class Main {
     // DOnt mind my bulky code.. Na beginner i be, lol!
     private void printAllLoans(List<Loan> loans) {
         if (loans.isEmpty()) { System.out.println("No loans found."); return; }
-        System.out.printf("%-5s %-11s %-24s %-5s %-24s %-9s %-12s %-8s %-8s%n",
+        System.out.printf("%-5s %-11s %-24s %-5s %-24s %-9s %-12s %-5s %-12s%n",
                 "ID", "Borrower ID", "Borrower", "Type", "Equipment", "Equipment ID",
                 "Original", "Outstanding", "Status");
         for (Loan loan : loans) {
-            System.out.printf("%-5d %-11d %-24s %-5s %-24s %-12d %-9d %-12d %-8s%n",
+            System.out.printf("%-5d %-11d %-24s %-5s %-24s %-12d %-9d %-15d %-15s%n",
                     loan.getLoanId(),
                     loan.getBorrower().getBorrowerId(),
                     loan.getBorrower().getBorrowerName(),

@@ -1,13 +1,21 @@
 package assessment;
 
 /** One equipment type; quantities are units, not individually tracked assets. */
-public final class Equipment {
+public class Equipment {
     // private final int id;
     private final int id;
     private final String name;
     private final Category category;
     private final int total; // total can also change?
     private int available;
+
+    public Equipment(){
+        this.id = 0;
+        this.category = null;
+        this.total = 0;
+        this.available=0;
+        this.name="";
+    }
 
     public Equipment(int id, String name, Category category, int total) {
         if (id <= 0 || name == null || name.isBlank() || category == null || total <= 0) {
@@ -19,6 +27,8 @@ public final class Equipment {
         this.total = total;
         this.available = total;
     }
+
+ 
 
     public int getId() { return id; }
     public String getName() { return name; }

@@ -1,9 +1,6 @@
 package assessment;
 
 import java.util.List;
-
-import assessment.Equipment;
-import assessment.Borrower;
 import java.util.ArrayList;
 
 final public class Loan {
@@ -12,7 +9,7 @@ final public class Loan {
     private final LoanPolicy loanPolicy;
     private final List<Loan> loans; // List to store all the loans
     private final Inventory inventory; // Reference to the Inventory class to access equipment
-    private final BorrowerManager borrowerManager; // Reference to the BorrowerManager class to access borrowers
+    private final Borrower borrowerManager; 
     private final int loanId; // Unique identifier for each loan
     private final Borrower borrower; // Reference to the Borrower class to access borrower details
     private final Equipment equipment; // Reference to the Equipment class to access equipment details
@@ -21,7 +18,7 @@ final public class Loan {
 
     // Constructor for the Loan class that initializes the loans list, inventory, and borrowerManager
     // this will be initialized in the main class and passed to the Loan class (inventory, borrowerManager)
-    public Loan(Inventory inventory, BorrowerManager borrowerManager, LoanPolicy loanPolicy) {
+    public Loan(Inventory inventory, Borrower borrowerManager, LoanPolicy loanPolicy) {
         this.loans = new ArrayList<>();
         this.inventory = inventory;
         this.borrowerManager = borrowerManager;
@@ -48,9 +45,7 @@ final public class Loan {
 
     // initialize a variable to keep track of the next loan ID incremented for each new loan created
     private int nextLoanId = 1;
-    private final int STUDENT_LIMIT = 3; // create a constant for the maximum number of items a student can borrow
-    private final int STAFF_LIMIT = 5; // create a constant for the maximum number of items a staff member can borrow
-
+   
     // initialize the method, you know, encapulation type shii.
     public int getLoanId() { return loanId; }
     public Borrower getBorrower() { return borrower; }
@@ -77,23 +72,13 @@ final public class Loan {
         Equipment equipment = inventory.find(equipmentId);
         int borrowerLimit = loanPolicy.borrowingLimit(borrower.getBorrowerType());
         
-
-        // Check borrowing limits based on borrower type
-        // if (borrower.getBorrowerType() == BorrowerTypes.STUDENT
-        //         && (loanQuantity + borrower.getTotalOutstanding()) > STUDENT_LIMIT) {
-        //     throw new IllegalArgumentException("Students can only borrow up to " + STUDENT_LIMIT + " items.");
-        // } else if (borrower.getBorrowerType() == BorrowerTypes.STAFF
-        //         && (loanQuantity + borrower.getTotalOutstanding()) > STAFF_LIMIT) {
-        //     throw new IllegalArgumentException("Staff can only borrow up to " + STAFF_LIMIT + " items.");
-        // }
-
-        if (borrower.getTotalOutstanding() + loanQuantity > borrowerLimit) {
+        if ((borrower.getBorrowerOutstanding() + loanQuantity) > borrowerLimit) {
                 throw new IllegalArgumentException("Borrowing limit exceeded. Maximum allowed: " 
                         + borrowerLimit);
         }
 
         // Check equipment availability
-        if (loanQuantity <= 0 || loanQuantity > equipment.getAvailable()) {
+        if ((loanQuantity <= 0) || loanQuantity > equipment.getAvailable()) {
             throw new IllegalArgumentException(
                     "Quantity must be positive and no greater than available stock. The current available stock for "
                             + equipment.getName() + " is: " + equipment.getAvailable());
@@ -102,7 +87,7 @@ final public class Loan {
         Loan loan = new Loan(nextLoanId, borrower, equipment, loanQuantity);
         equipment.borrow(loanQuantity);
         loans.add(loan);
-        borrower.setTotalOutstanding(borrower.getTotalOutstanding() + loanQuantity);
+        borrower.setBorrowerOutstanding(borrower.getBorrowerOutstanding() + loanQuantity);
         nextLoanId++;
     }
 
@@ -122,7 +107,7 @@ final public class Loan {
         loan.equipment.returnUnits(quantity); // can we say this is method overlaoding? 
         // I think so, but I don't know if this is the right term for it, n*gga! lol!
         loan.outstandingQuantity -= quantity;
-        loan.borrower.setTotalOutstanding(loan.borrower.getTotalOutstanding() - quantity);
+        loan.borrower.setBorrowerOutstanding(loan.borrower.getBorrowerOutstanding() - quantity);
     }
 
     // well, this method here, it just returns a copy of the list of all loans that have been registered.

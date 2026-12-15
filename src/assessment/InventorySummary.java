@@ -1,7 +1,7 @@
 package assessment;
 
 
-public class InventorySummary extends Inventory {
+public final class InventorySummary extends Inventory {
     
     private Inventory inventory;
 
@@ -11,6 +11,7 @@ public class InventorySummary extends Inventory {
 
     public long[] summary(){
         // long[] counts = new long[3];
+        
         return inventory.totals();
     }
 

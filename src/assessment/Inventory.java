@@ -6,8 +6,10 @@ import java.util.Locale;
 
 /** Business rules live here, independent of terminal input/output. */
 // public final class Inventory {
-public class Inventory {
-    private final List<Equipment> equipments = new ArrayList<>();
+public class Inventory extends Equipment{
+    public List<Equipment> equipments = new ArrayList<>();
+    private Category category;
+    // private final List<Equipment> equipments = new ArrayList<>();
 
     private int nextId = 1;
 
@@ -45,17 +47,28 @@ public class Inventory {
          find(id).borrow(quantity); 
         } // add borrower info as arg
     
-    
     public void returnUnits(int id, int quantity) { find(id).returnUnits(quantity); }
 
     public long[] totals() {
         // Fixed positions: total, available, borrowed. An assessment task replaces this with a named type.
+        // long[] counts = new long[3];
         long[] counts = new long[3];
+
         for (Equipment item : equipments) {
+
             counts[0] += item.getTotal();
             counts[1] += item.getAvailable();
             counts[2] += item.getBorrowed();
         }
         return counts;
+    }
+
+    
+    public String getAllCategories(){
+        String catStrings = "";
+        for (Category item : Category.values()){
+            catStrings = catStrings.isEmpty() ? item.toString() : catStrings + ", " + item.toString();
+        }
+        return "The categories: " +catStrings+ " are:";
     }
 }
