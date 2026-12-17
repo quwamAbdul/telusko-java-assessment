@@ -1,5 +1,8 @@
 package assessment;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,19 +19,36 @@ public class Borrower {
 
     // Yeah, the constructor, i believe we all know what this means, right?
     // You got it! to parametrize the Borrower class, and initialize the fields with the provided values.
-    public Borrower(int id, String borrowerName, BorrowerTypes borrowerType) {
-        this.nextId = id;
+    public Borrower(String borrowerName, BorrowerTypes borrowerType) {
+        // this.nextId = id;
         this.borrowerName = borrowerName;
         this.borrowerType = borrowerType;
     }
 
     public Borrower (){}
 
-    public List<Borrower> addBorrower(String borrowerName, BorrowerTypes borrowerType) {
+    public void addBorrower(String borrowerName, BorrowerTypes borrowerType) {
         
-        Borrower newBorrower = new Borrower(nextId++, borrowerName, borrowerType);
-        borrowers.add(newBorrower);
-        return borrowers;
+        try{
+
+            Connection connection = ConnectionConfig.getConnection(); 
+            String borrowerInsertionQuery = """
+                                        INSERT INTO borrower (borrower_name, borrower_type)
+                                        VALUES (?, ?)
+                                        """;
+
+            PreparedStatement statement = connection.prepareStatement(borrowerInsertionQuery);
+
+            statement.setString(1, borrowerName);
+            statement.setString(2, borrowerType.name());
+
+            statement.executeUpdate();
+        }
+
+        catch(SQLException e){
+            throw new RuntimeException("Unable to insert borrower.", e);
+        }
+
     }
 
     public Borrower find(int id) {

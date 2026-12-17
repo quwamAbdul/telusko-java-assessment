@@ -12,11 +12,12 @@ public final class Main {
     private final LoanPolicy loanPolicy;
     private final InventorySummary inventorySummary;
     private final CategorySummary categorySummary;
+    private final ConnectionConfig connectionConfig;
 
 
     private Main(Scanner input, Inventory inventory, Borrower borrower, 
                     Loan loan, LoanPolicy loanPolicy, InventorySummary inventorySummary, 
-                    CategorySummary categorySummary) {
+                    CategorySummary categorySummary, ConnectionConfig connectionConfig) {
         
         this.input = input;
         this.inventory = inventory;
@@ -25,9 +26,12 @@ public final class Main {
         this.loanPolicy = loanPolicy;
         this.inventorySummary = inventorySummary;
         this.categorySummary = categorySummary;
+        this.connectionConfig = connectionConfig;
     }
 
     public static void main(String[] args) {
+
+        ConnectionConfig connectionConfig = new ConnectionConfig();
         Inventory inventory = new Inventory();
 
 
@@ -48,14 +52,17 @@ public final class Main {
         CategorySummary categorySummary = new CategorySummary(inventory);
 
         try (Scanner scanner = new Scanner(System.in)) {
-            new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary, categorySummary).run();
+            new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary, 
+                            categorySummary, connectionConfig).run();
         }
     }
 
     private void run() {
+       ConnectionConfig.getConnection();
+
         System.out.println("Equipment Lending Desk — in-memory Java CLI");
         while (true) {
-            System.out.println("\n 1 List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Borrowers | 9 Category Summary | Add Borrower | 0 Exit");
+            System.out.println("\n 1 List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Borrowers | 9 Category Summary | 10 Add Borrower | 0 Exit");
             try {
                 int choice = readInt("Choose: ");
                 switch (choice) {
