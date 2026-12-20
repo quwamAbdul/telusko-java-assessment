@@ -1,6 +1,8 @@
 package assessment;
 
 import java.util.List;
+import java.sql.Connection;
+import java.sql.ResultSet;
 import java.util.ArrayList;
 
 final public class Loan {
@@ -66,11 +68,15 @@ final public class Loan {
     // updates the equipment's available quantity, adds the loan to the list of loans, and increments
     // the borrower's total outstanding quantity.
     // If any of the checks fail, it throws an IllegalArgumentException with an appropriate message
-    public void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
+    // public void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
+    private void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
 
         Borrower borrower = borrowerManager.find(borrowerId);
         Equipment equipment = inventory.find(equipmentId);
         int borrowerLimit = loanPolicy.borrowingLimit(borrower.getBorrowerType());
+
+        // try(Connection connection = ConnectionConfig.getConnection()){
+        // }
         
         if ((borrower.getBorrowerOutstanding() + loanQuantity) > borrowerLimit) {
                 throw new IllegalArgumentException("Borrowing limit exceeded. Maximum allowed: " 
@@ -91,12 +97,12 @@ final public class Loan {
         nextLoanId++;
     }
 
+
     // yeah, this bro here, he well, finds a loan based on the specified identifier, and then bro
     // checks if the quantity to be returned is valid, and if so, he updates the equipment's available quantity,
     // the loan's outstanding quantity, and the borrower's total outstanding quantity.
     //  If any of the checks fail, he throws an IllegalArgumentException with an appropriate message.
 
-    
     public void returnUnits(int loanId, int quantity) {
         Loan loan = findLoan(loanId);
         if (quantity <= 0 || quantity > loan.outstandingQuantity) {

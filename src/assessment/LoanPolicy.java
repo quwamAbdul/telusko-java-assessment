@@ -5,6 +5,7 @@ package assessment;
 interface LoanPolicy {
     
     public int borrowingLimit(BorrowerTypes borrower);
+
 }
 
 

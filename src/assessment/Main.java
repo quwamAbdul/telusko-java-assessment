@@ -1,5 +1,7 @@
 package assessment;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
@@ -8,7 +10,7 @@ public final class Main {
     private final Scanner input;
     private final Inventory inventory;
     private final Borrower borrower;
-    private final Loan loan;
+    // private final Loan loan;
     private final LoanPolicy loanPolicy;
     private final InventorySummary inventorySummary;
     private final CategorySummary categorySummary;
@@ -16,13 +18,13 @@ public final class Main {
 
 
     private Main(Scanner input, Inventory inventory, Borrower borrower, 
-                    Loan loan, LoanPolicy loanPolicy, InventorySummary inventorySummary, 
+                    LoanPolicy loanPolicy, InventorySummary inventorySummary, 
                     CategorySummary categorySummary, ConnectionConfig connectionConfig) {
         
         this.input = input;
         this.inventory = inventory;
         this.borrower = borrower;
-        this.loan = loan;
+        // this.loan = loan;
         this.loanPolicy = loanPolicy;
         this.inventorySummary = inventorySummary;
         this.categorySummary = categorySummary;
@@ -45,20 +47,21 @@ public final class Main {
         //  borrowerManager as parameters, and another that takes in the loanId, borrower, equipment, 
         // and quantity as parameters. Here, we are using the first constructor to create a new Loan object, 
         // and passing in the inventory and borrowerManager as parameters. Cool, right?
-        Loan loan = new Loan(inventory, borrower, loanPolicy);
+        // Loan loan = new Loan(inventory, borrower, loanPolicy);
 
         InventorySummary inventorySummary = new InventorySummary(inventory);
 
         CategorySummary categorySummary = new CategorySummary(inventory);
 
         try (Scanner scanner = new Scanner(System.in)) {
-            new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary, 
-                            categorySummary, connectionConfig).run();
+            // new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary, 
+            //                 categorySummary, connectionConfig).run();
+            new Main(scanner, inventory, borrower, loanPolicy, inventorySummary, 
+                        categorySummary, connectionConfig).run();
         }
     }
 
     private void run() {
-       ConnectionConfig.getConnection();
 
         System.out.println("Equipment Lending Desk — in-memory Java CLI");
         while (true) {
@@ -72,15 +75,15 @@ public final class Main {
                     case 3: printItems(inventory.search(readLine("Name contains: "))); break;
                     // this is the case where we register a loan, and it takes in the borrower ID, 
                     // equipment ID, and quantity as parameters.
-                    case 4:
-                        loan.registerLoan(readInt("Borrower ID: "), readInt("Equipment ID: "), readInt("Quantity: "));
-                        System.out.println("Borrowed successfully.");
-                        break;
+                    // case 4:
+                    //     loan.registerLoan(readInt("Borrower ID: "), readInt("Equipment ID: "), readInt("Quantity: "));
+                    //     System.out.println("Borrowed successfully.");
+                    //     break;
 
-                    case 5:
-                        loan.returnUnits(readInt("Loan ID: "), readInt("Quantity: "));
-                        System.out.println("Returned successfully.");
-                        break;
+                    // case 5:
+                    //     loan.returnUnits(readInt("Loan ID: "), readInt("Quantity: "));
+                    //     System.out.println("Returned successfully.");
+                    //     break;
 
                     case 6:
                         long[] counts = inventorySummary.summary();
@@ -88,12 +91,13 @@ public final class Main {
                         System.out.printf("Total: %d | Available: %d | Borrowed: %d%n", counts[0], counts[1], counts[2]);
                         break;
 
-                    case 7:
-                        printAllLoans(loan.listAllLoans());
-                        break;
+                    // case 7:
+                    //     printAllLoans(loan.listAllLoans());
+                    //     break;
 
                     case 8:
-                        printBorrowers(borrower.allBorrowers());
+                        getBorrowers(readInt("Enter the borrower id : "));
+                        // System.out.println("Borrower Details: " + br);
                         break;
 
                     case 9:
@@ -132,7 +136,7 @@ public final class Main {
         // if an illegal argument is passed for the borrower type when adding a borrower
         try{
             BorrowerTypes type = BorrowerTypes.valueOf(readLine("Borrower's Type: ").toUpperCase());
-            borrower.addBorrower(readLine("Borrower's Name: "), type);
+            borrower.addBorrower(readLine("Borrower's Name: "), type, readInt("Enter Borrower Outstanding: "));
         } 
         
         catch (IllegalArgumentException e){
@@ -165,36 +169,47 @@ public final class Main {
 
     // this too , it prints all the borrowers that have been registered in the system,
     // and it does this by taking in a list of borrowers as a parameter.
-    private void printBorrowers(List<Borrower> borrowers) {
-        if (borrowers.isEmpty()) { System.out.println("No borrowers found."); return; }
-        System.out.printf("%-5s %-24s %-10s%n", "ID", "Name", "Type");
-        for (Borrower borrower : borrowers) {
-            System.out.printf("%-5d %-24s %-10s%n", borrower.getBorrowerId(), borrower.getBorrowerName(),
-                    borrower.getBorrowerType());
+    // private void printBorrowers(List<Borrower> borrowers) {
+    //     if (borrowers.isEmpty()) { System.out.println("No borrowers found."); return; }
+    //     System.out.printf("%-5s %-24s %-10s%n", "ID", "Name", "Type");
+    //     for (Borrower borrower : borrowers) {
+    //         System.out.printf("%-5d %-24s %-10s%n", borrower.getBorrowerId(), borrower.getBorrowerName(),
+    //                 borrower.getBorrowerType());
+    //     }
+    // }
+
+    private void getBorrowers(int borrowerId){
+        Borrower foundBorrower = borrower.find(borrowerId);
+        if (foundBorrower != null) {
+            System.out.println("Borrower ID: " + foundBorrower.getBorrowerId());
+            System.out.println("Borrower Name: " + foundBorrower.getBorrowerName());
+            System.out.println("Borrower Type: " + foundBorrower.getBorrowerType());
+        } else {
+            System.out.println("Borrower with the ID : " + borrowerId + " not found.");
         }
     }
 
 
     // Alrighty!!! this method here, it prints all the loans that have been registered in the system.
     // DOnt mind my bulky code.. Na beginner i be, lol!
-    private void printAllLoans(List<Loan> loans) {
-        if (loans.isEmpty()) { System.out.println("No loans found."); return; }
-        System.out.printf("%-5s %-11s %-24s %-5s %-24s %-9s %-12s %-5s %-12s%n",
-                "ID", "Borrower ID", "Borrower", "Type", "Equipment", "Equipment ID",
-                "Original", "Outstanding", "Status");
-        for (Loan loan : loans) {
-            System.out.printf("%-5d %-11d %-24s %-5s %-24s %-12d %-9d %-15d %-15s%n",
-                    loan.getLoanId(),
-                    loan.getBorrower().getBorrowerId(),
-                    loan.getBorrower().getBorrowerName(),
-                    loan.getBorrower().getBorrowerType(),
-                    loan.getEquipment().getName(),
-                    loan.getEquipment().getId(),
-                    loan.getOriginalQuantity(),
-                    loan.getOutstandingQuantity(),
-                    loan.isOpen() ? "OPEN" : "CLOSED");
-        }
-    }
+    // private void printAllLoans(List<Loan> loans) {
+    //     if (loans.isEmpty()) { System.out.println("No loans found."); return; }
+    //     System.out.printf("%-5s %-11s %-24s %-5s %-24s %-9s %-12s %-5s %-12s%n",
+    //             "ID", "Borrower ID", "Borrower", "Type", "Equipment", "Equipment ID",
+    //             "Original", "Outstanding", "Status");
+    //     for (Loan loan : loans) {
+    //         System.out.printf("%-5d %-11d %-24s %-5s %-24s %-12d %-9d %-15d %-15s%n",
+    //                 loan.getLoanId(),
+    //                 loan.getBorrower().getBorrowerId(),
+    //                 loan.getBorrower().getBorrowerName(),
+    //                 loan.getBorrower().getBorrowerType(),
+    //                 loan.getEquipment().getName(),
+    //                 loan.getEquipment().getId(),
+    //                 loan.getOriginalQuantity(),
+    //                 loan.getOutstandingQuantity(),
+    //                 loan.isOpen() ? "OPEN" : "CLOSED");
+    //     }
+    // }
 
 
     private static final class EndOfInputException extends RuntimeException { }

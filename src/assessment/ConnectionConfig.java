@@ -6,7 +6,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-public class ConnectionConfig {
+public final class ConnectionConfig {
 
     private static final Dotenv dotenv = Dotenv.configure().load();
 
