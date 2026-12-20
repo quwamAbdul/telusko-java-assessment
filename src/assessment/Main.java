@@ -10,21 +10,21 @@ public final class Main {
     private final Scanner input;
     private final Inventory inventory;
     private final Borrower borrower;
-    // private final Loan loan;
+    private final Loan loan;
     private final LoanPolicy loanPolicy;
     private final InventorySummary inventorySummary;
     private final CategorySummary categorySummary;
     private final ConnectionConfig connectionConfig;
 
 
-    private Main(Scanner input, Inventory inventory, Borrower borrower, 
+    private Main(Scanner input, Inventory inventory, Borrower borrower, Loan loan, 
                     LoanPolicy loanPolicy, InventorySummary inventorySummary, 
                     CategorySummary categorySummary, ConnectionConfig connectionConfig) {
         
         this.input = input;
         this.inventory = inventory;
         this.borrower = borrower;
-        // this.loan = loan;
+        this.loan = loan;
         this.loanPolicy = loanPolicy;
         this.inventorySummary = inventorySummary;
         this.categorySummary = categorySummary;
@@ -52,12 +52,13 @@ public final class Main {
         InventorySummary inventorySummary = new InventorySummary(inventory);
 
         CategorySummary categorySummary = new CategorySummary(inventory);
+        Loan loan = new Loan(inventory, borrower, loanPolicy);
 
         try (Scanner scanner = new Scanner(System.in)) {
-            // new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary, 
-            //                 categorySummary, connectionConfig).run();
-            new Main(scanner, inventory, borrower, loanPolicy, inventorySummary, 
-                        categorySummary, connectionConfig).run();
+            new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary, 
+                            categorySummary, connectionConfig).run();
+            // new Main(scanner, inventory, borrower, loanPolicy, inventorySummary, 
+            //             categorySummary, connectionConfig).run();
         }
     }
 
@@ -70,15 +71,15 @@ public final class Main {
                 int choice = readInt("Choose: ");
                 switch (choice) {
                     case 0: System.out.println("Goodbye. Session data is discarded."); return;
-                    case 1: printItems(inventory.list()); break;
+                    // case 1: printItems(inventory.list()); break;
                     case 2: add(); break;
-                    case 3: printItems(inventory.search(readLine("Name contains: "))); break;
+                    // case 3: printItems(inventory.search(readLine("Name contains: "))); break;
                     // this is the case where we register a loan, and it takes in the borrower ID, 
                     // equipment ID, and quantity as parameters.
-                    // case 4:
-                    //     loan.registerLoan(readInt("Borrower ID: "), readInt("Equipment ID: "), readInt("Quantity: "));
-                    //     System.out.println("Borrowed successfully.");
-                    //     break;
+                    case 4:
+                        loan.registerLoan(readInt("Borrower ID: "), readInt("Equipment ID: "), readInt("Quantity: "));
+                        System.out.println("Borrowed successfully.");
+                        break;
 
                     // case 5:
                     //     loan.returnUnits(readInt("Loan ID: "), readInt("Quantity: "));
@@ -128,7 +129,7 @@ public final class Main {
             throw new IllegalArgumentException("Use COMPUTER, AUDIO or TOOL.");
         }
         Equipment item = inventory.add(name, category, readInt("Total units: "));
-        System.out.println("Added equipment ID " + item.getId() + ".");
+        System.out.println("Added New Equipment " + item.getName() + ".");
     }
 
     private void addBorrower(){
@@ -158,14 +159,14 @@ public final class Main {
         }
     }
 
-    private void printItems(List<Equipment> items) {
-        if (items.isEmpty()) { System.out.println("No equipment found."); return; }
-        System.out.printf("%-5s %-24s %-10s %8s %10s %9s%n", "ID", "Name", "Category", "Total", "Available", "Borrowed");
-        for (Equipment item : items) {
-            System.out.printf("%-5d %-24s %-10s %8d %10d %9d%n", item.getId(), item.getName(),
-                    item.getCategory(), item.getTotal(), item.getAvailable(), item.getBorrowed());
-        }
-    }
+    // private void printItems(List<Equipment> items) {
+    //     if (items.isEmpty()) { System.out.println("No equipment found."); return; }
+    //     System.out.printf("%-5s %-24s %-10s %8s %10s %9s%n", "ID", "Name", "Category", "Total", "Available", "Borrowed");
+    //     for (Equipment item : items) {
+    //         System.out.printf("%-5d %-24s %-10s %8d %10d %9d%n", item.getId(), item.getName(),
+    //                 item.getCategory(), item.getTotal(), item.getAvailable(), item.getBorrowed());
+    //     }
+    // }
 
     // this too , it prints all the borrowers that have been registered in the system,
     // and it does this by taking in a list of borrowers as a parameter.

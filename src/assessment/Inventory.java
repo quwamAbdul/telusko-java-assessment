@@ -1,5 +1,8 @@
 package assessment;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -8,17 +11,43 @@ import java.util.Locale;
 // public final class Inventory {
 public class Inventory extends Equipment{
     public List<Equipment> equipments = new ArrayList<>();
-    private Category category;
+    // private Category category;
     // private final List<Equipment> equipments = new ArrayList<>();
 
     private int nextId = 1;
 
-    public Equipment add(String name, Category category, int quantity) {
-        Equipment item = new Equipment(nextId, name, category, quantity);
-        equipments.add(item);
-        nextId++;
-        return item;
+    // public Equipment add(String name, Category category, int quantity) {
+    //     Equipment item = new Equipment(nextId, name, category, quantity);
+    //     equipments.add(item);
+    //     nextId++;
+    //     return item;
+    // }
+
+    public Equipment add(String name, Category category, int quantity){
+
+        try(Connection connection = ConnectionConfig.getConnection()){
+            
+            String insertEquipmentQuery = """
+                                            INSERT INTO equipment (equipment_name, category, total_quantity,
+                                            available_quantity, borrowed_quantity)
+                                            VALUES(?, ?, ?, ?, ?)
+                                            """;
+
+            PreparedStatement statement = connection.prepareStatement(insertEquipmentQuery);
+            statement.setString(1, name);
+            statement.setString(2, category.name());
+            statement.setInt(3, quantity);
+            statement.setInt(4, quantity);
+            statement.setInt(5, 0);
+            // return new Equipment(quantity, name, category, quantity);
+
+            statement.executeUpdate();
+
+        } catch(SQLException e){ System.out.println("An Error Occured " + e);}
+
+        return new Equipment(nextId, name, category, quantity);
     }
+
 
     public List<Equipment> list() {
         return List.copyOf(equipments);

@@ -2,7 +2,9 @@ package assessment;
 
 import java.util.List;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 
 final public class Loan {
@@ -69,7 +71,7 @@ final public class Loan {
     // the borrower's total outstanding quantity.
     // If any of the checks fail, it throws an IllegalArgumentException with an appropriate message
     // public void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
-    private void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
+    public void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
 
         Borrower borrower = borrowerManager.find(borrowerId);
         Equipment equipment = inventory.find(equipmentId);
@@ -90,13 +92,34 @@ final public class Loan {
                             + equipment.getName() + " is: " + equipment.getAvailable());
         }
 
-        Loan loan = new Loan(nextLoanId, borrower, equipment, loanQuantity);
+        // Loan loan = new Loan(nextLoanId, borrower, equipment, loanQuantity);
         equipment.borrow(loanQuantity);
-        loans.add(loan);
+
+        addLoan(borrowerId, equipmentId, loanQuantity, isOpen());
+        // loans.add(loan);
         borrower.setBorrowerOutstanding(borrower.getBorrowerOutstanding() + loanQuantity);
-        nextLoanId++;
+        // nextLoanId++;
     }
 
+
+    private void addLoan(int borrowerId, int equipmentId, int loanQuantity, Boolean loanStatus){
+
+        try(Connection connection = ConnectionConfig.getConnection()){
+
+            String loanInsertQuery = """
+                                INSERT INTO loan (borrower_id, equipment_id, loan_quantity)   
+                                VALUES(?, ?, ?, ?, ?, ?)
+                            """;
+            PreparedStatement statement = connection.prepareStatement(loanInsertQuery);
+
+            statement.setInt(1, borrowerId);
+            statement.setInt(2, equipmentId);
+            statement.setInt(3, loanQuantity);
+            statement.setBoolean(4, loanStatus);
+  
+            statement.executeQuery();
+        } catch (SQLException e){System.out.println("An Error Occured: " + e);}
+    }
 
     // yeah, this bro here, he well, finds a loan based on the specified identifier, and then bro
     // checks if the quantity to be returned is valid, and if so, he updates the equipment's available quantity,

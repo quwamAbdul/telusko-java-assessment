@@ -74,7 +74,7 @@ public class Borrower {
                             result.getInt("borrower_id"),
                             result.getString("borrower_name"),
                             BorrowerTypes.valueOf(result.getString("borrower_type")),
-                            result.getInt("totat_outstanding")
+                            result.getInt("total_outstanding")
                     );
                 }
             } return null;

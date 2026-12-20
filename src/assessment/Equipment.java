@@ -17,6 +17,7 @@ public class Equipment {
         this.name="";
     }
 
+    // id field to be removed in the future.......
     public Equipment(int id, String name, Category category, int total) {
         if (id <= 0 || name == null || name.isBlank() || category == null || total <= 0) {
             throw new IllegalArgumentException("Positive ID/quantity, name and category are required.");
