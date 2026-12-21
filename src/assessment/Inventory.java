@@ -1,7 +1,9 @@
 package assessment;
 
+import java.sql.Statement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,8 +51,29 @@ public class Inventory extends Equipment{
     }
 
 
-    public List<Equipment> list() {
-        return List.copyOf(equipments);
+    public void list() {
+
+        try(Connection connection = ConnectionConfig.getConnection()){
+
+            String query = """
+                                SELECT * FROM equipment
+                            """; 
+
+            Statement statement = connection.createStatement();
+
+            ResultSet rs = statement.executeQuery(query);
+
+            while (rs.next()){
+                System.out.println("(ID: " + rs.getInt("equipment_id") + ", Name: " +
+                                    rs.getString("equipment_name") + ", Category: " +
+                                    rs.getString("category") + ", Total Quantity: " +
+                                    rs.getInt("total_quantity") + ", Available: " +
+                                    rs.getInt("available_quantity") + ", Borrowed: " +
+                                    rs.getInt("borrowed_quantity") + ")");
+            }
+
+        } catch (SQLException e){e.printStackTrace();}
+
     }
 
     public Equipment find(int id) {

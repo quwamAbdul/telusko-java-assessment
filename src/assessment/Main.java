@@ -66,12 +66,12 @@ public final class Main {
 
         System.out.println("Equipment Lending Desk — in-memory Java CLI");
         while (true) {
-            System.out.println("\n 1 List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Borrowers | 9 Category Summary | 10 Add Borrower | 0 Exit");
+            System.out.println("\n 1 Equipment List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Find Borrowers | 9 Category Summary | 10 Add Borrower | 0 Exit");
             try {
                 int choice = readInt("Choose: ");
                 switch (choice) {
                     case 0: System.out.println("Goodbye. Session data is discarded."); return;
-                    // case 1: printItems(inventory.list()); break;
+                    case 1: inventory.list(); break;
                     case 2: add(); break;
                     // case 3: printItems(inventory.search(readLine("Name contains: "))); break;
                     // this is the case where we register a loan, and it takes in the borrower ID, 
