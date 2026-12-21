@@ -52,7 +52,6 @@ public class Inventory extends Equipment{
 
 
     public void list() {
-
         try(Connection connection = ConnectionConfig.getConnection()){
 
             String query = """

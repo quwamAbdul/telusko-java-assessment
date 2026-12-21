@@ -1,6 +1,7 @@
 package assessment;
 
 import java.sql.Connection;
+import java.sql.Statement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -85,7 +86,27 @@ public class Borrower {
     }
     // a method to list all borrowers, this will return a copy of the list of borrowers,
     // so that the original list cannot be modified outside of this class.
-    public List<Borrower> allBorrowers() { return List.copyOf(borrowers); }
+    public void allBorrowers() { 
+
+        try(Connection connection = ConnectionConfig.getConnection()){
+
+            String query = """
+                                SELECT * FROM borrower
+                            """; 
+
+            Statement statement = connection.createStatement();
+
+            ResultSet rs = statement.executeQuery(query);
+
+            while (rs.next()){
+                System.out.println("(ID: " + rs.getInt("borrower_id") + ", Name: " +
+                                    rs.getString("borrower_name") + ", TYPE: " +
+                                    rs.getString("borrower_type") + ", Total Outstanding: " +
+                                    rs.getInt("total_outstanding") + ")");
+            }
+
+        } catch (SQLException e){e.printStackTrace();}
+     }
 
 
     // now, we expose the private fields  using the getter method, sharp!

@@ -66,13 +66,13 @@ public final class Main {
 
         System.out.println("Equipment Lending Desk — in-memory Java CLI");
         while (true) {
-            System.out.println("\n 1 Equipment List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Find Borrowers | 9 Category Summary | 10 Add Borrower | 0 Exit");
+            System.out.println("\n 1 Equipment List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Find Borrowers | 9 Category Summary | 10 Add Borrower |11 List Borrowers | 0 Exit");
             try {
                 int choice = readInt("Choose: ");
                 switch (choice) {
                     case 0: System.out.println("Goodbye. Session data is discarded."); return;
                     case 1: inventory.list(); break;
-                    case 2: add(); break;
+                    case 2: addEquipment(); break;
                     // case 3: printItems(inventory.search(readLine("Name contains: "))); break;
                     // this is the case where we register a loan, and it takes in the borrower ID, 
                     // equipment ID, and quantity as parameters.
@@ -97,7 +97,7 @@ public final class Main {
                     //     break;
 
                     case 8:
-                        getBorrowers(readInt("Enter the borrower id : "));
+                        getBorrower(readInt("Enter the borrower id : "));
                         // System.out.println("Borrower Details: " + br);
                         break;
 
@@ -108,6 +108,8 @@ public final class Main {
                     case 10:
                         addBorrower();
 
+                    case 11:
+                        borrower.allBorrowers();
                     default: System.out.println("Choose an option from 0 to 8.");
                 }
             } catch (EndOfInputException exception) {
@@ -119,7 +121,7 @@ public final class Main {
         }
     }
 
-    private void add() {
+    private void addEquipment() {
         String name = readLine("Name: ");
         String categoryText = readLine("Category (COMPUTER/AUDIO/TOOL): ");
         Category category;
@@ -179,7 +181,7 @@ public final class Main {
     //     }
     // }
 
-    private void getBorrowers(int borrowerId){
+    private void getBorrower(int borrowerId){
         Borrower foundBorrower = borrower.find(borrowerId);
         if (foundBorrower != null) {
             System.out.println("Borrower ID: " + foundBorrower.getBorrowerId());
