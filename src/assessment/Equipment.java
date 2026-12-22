@@ -8,27 +8,34 @@ public class Equipment {
     private final Category category;
     private final int total; // total can also change?
     private int available;
+    private int borrowed;
+    
 
-    public Equipment(){
-        this.id = 0;
-        this.category = null;
-        this.total = 0;
-        this.available=0;
-        this.name="";
-    }
 
-    // id field to be removed in the future.......
-    public Equipment(int id, String name, Category category, int total) {
-        if (id <= 0 || name == null || name.isBlank() || category == null || total <= 0) {
-            throw new IllegalArgumentException("Positive ID/quantity, name and category are required.");
+
+    // id field to be removed in the future....... , no?
+    public Equipment(int id, String name, Category category, int total, int available, int borrowed) {
+           if (id <= 0 || name == null || name.isBlank() || category == null
+                || total < 0 || available < 0 || borrowed < 0
+                || available + borrowed != total) {
+            throw new IllegalArgumentException("Invalid equipment details.");
         }
         this.id = id;
         this.name = name.trim();
         this.category = category;
         this.total = total;
         this.available = total;
+        this.borrowed=borrowed;
     }
 
+    // public Equipment(int id, String name, Category category, int total){
+    //     this.id = id;
+    //     this.category = category;
+    //     this.total = total;
+    //     this.available=available;
+    //     this.name=name;
+    //     this.borrowed = borrowed;
+    // }
  
 
     public int getId() { return id; }

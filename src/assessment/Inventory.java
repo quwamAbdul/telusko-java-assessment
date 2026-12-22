@@ -11,12 +11,13 @@ import java.util.Locale;
 
 /** Business rules live here, independent of terminal input/output. */
 // public final class Inventory {
-public class Inventory extends Equipment{
+public final class Inventory{
+
     public List<Equipment> equipments = new ArrayList<>();
     // private Category category;
     // private final List<Equipment> equipments = new ArrayList<>();
 
-    private int nextId = 1;
+    // private int nextId = 1;
 
     // public Equipment add(String name, Category category, int quantity) {
     //     Equipment item = new Equipment(nextId, name, category, quantity);
@@ -25,7 +26,7 @@ public class Inventory extends Equipment{
     //     return item;
     // }
 
-    public Equipment add(String name, Category category, int quantity){
+    public void add(String name, Category category, int quantity){
 
         try(Connection connection = ConnectionConfig.getConnection()){
             
@@ -41,13 +42,13 @@ public class Inventory extends Equipment{
             statement.setInt(3, quantity);
             statement.setInt(4, quantity);
             statement.setInt(5, 0);
-            // return new Equipment(quantity, name, category, quantity);
 
             statement.executeUpdate();
 
+            // retu
+
         } catch(SQLException e){ System.out.println("An Error Occured " + e);}
 
-        return new Equipment(nextId, name, category, quantity);
     }
 
 
@@ -75,24 +76,46 @@ public class Inventory extends Equipment{
 
     }
 
-    public Equipment find(int id) {
-        for (Equipment item : equipments) {
-            if (item.getId() == id) return item;
-        }
-        throw new IllegalArgumentException("No equipment with ID " + id + ".");
+    
+    public Equipment find(int equipmentId) {
+        try (Connection connection = ConnectionConfig.getConnection()){
+            String searchEquipment = """
+                                        SELECT * FROM equipment WHERE equipment_id = ?
+                                    """;
+
+            PreparedStatement statement = connection.prepareStatement(searchEquipment);
+
+            statement.setInt(1, equipmentId); // pass the equipmentId to the query's placeholder.
+
+            try (ResultSet result = statement.executeQuery()){
+
+                if (result.next()){
+                    
+                    return new Equipment(
+                        result.getInt("equipment_id"),
+                        result.getString("equipment_name"),
+                        Category.valueOf(result.getString("category")),
+                        result.getInt("total_quantity"),
+                        result.getInt("available_quantity"),
+                        result.getInt("borrowed_quantity")
+                    );
+                }
+            } return null; //else(return null)
+
+        } catch (SQLException e){throw new RuntimeException("No Equipment with ID " + equipmentId);}
     }
 
-    public List<Equipment> search(String query) {
-        if (query == null || query.isBlank()) {
-            throw new IllegalArgumentException("Search text cannot be blank.");
-        }
-        List<Equipment> matches = new ArrayList<>();
-        String normalized = query.trim().toLowerCase(Locale.ROOT);
-        for (Equipment item : equipments) {
-            if (item.getName().toLowerCase(Locale.ROOT).contains(normalized)) matches.add(item);
-        }
-        return matches;
-    }
+    // public List<Equipment> search(String query) {
+    //     if (query == null || query.isBlank()) {
+    //         throw new IllegalArgumentException("Search text cannot be blank.");
+    //     }
+    //     List<Equipment> matches = new ArrayList<>();
+    //     String normalized = query.trim().toLowerCase(Locale.ROOT);
+    //     for (Equipment item : equipments) {
+    //         if (item.getName().toLowerCase(Locale.ROOT).contains(normalized)) matches.add(item);
+    //     }
+    //     return matches;
+    // }
 
     public void borrow(int id, int quantity) {
          find(id).borrow(quantity); 

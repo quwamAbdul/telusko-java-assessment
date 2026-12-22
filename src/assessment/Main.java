@@ -1,8 +1,5 @@
 package assessment;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
 
@@ -11,29 +8,28 @@ public final class Main {
     private final Inventory inventory;
     private final Borrower borrower;
     private final Loan loan;
-    private final LoanPolicy loanPolicy;
+    // private final LoanPolicy loanPolicy;
     private final InventorySummary inventorySummary;
     private final CategorySummary categorySummary;
-    private final ConnectionConfig connectionConfig;
 
 
     private Main(Scanner input, Inventory inventory, Borrower borrower, Loan loan, 
-                    LoanPolicy loanPolicy, InventorySummary inventorySummary, 
-                    CategorySummary categorySummary, ConnectionConfig connectionConfig) {
+                   InventorySummary inventorySummary, 
+                    CategorySummary categorySummary) {
         
         this.input = input;
         this.inventory = inventory;
         this.borrower = borrower;
         this.loan = loan;
-        this.loanPolicy = loanPolicy;
+        // this.loanPolicy = loanPolicy;
         this.inventorySummary = inventorySummary;
         this.categorySummary = categorySummary;
-        this.connectionConfig = connectionConfig;
+        // this.connectionConfig = connectionConfig;
     }
 
     public static void main(String[] args) {
 
-        ConnectionConfig connectionConfig = new ConnectionConfig();
+        // ConnectionConfig connectionConfig = new ConnectionConfig();
         Inventory inventory = new Inventory();
 
 
@@ -55,8 +51,8 @@ public final class Main {
         Loan loan = new Loan(inventory, borrower, loanPolicy);
 
         try (Scanner scanner = new Scanner(System.in)) {
-            new Main(scanner, inventory, borrower, loan, loanPolicy, inventorySummary, 
-                            categorySummary, connectionConfig).run();
+            new Main(scanner, inventory, borrower, loan, inventorySummary, 
+                            categorySummary).run();
             // new Main(scanner, inventory, borrower, loanPolicy, inventorySummary, 
             //             categorySummary, connectionConfig).run();
         }
@@ -70,10 +66,17 @@ public final class Main {
             try {
                 int choice = readInt("Choose: ");
                 switch (choice) {
-                    case 0: System.out.println("Goodbye. Session data is discarded."); return;
-                    case 1: inventory.list(); break;
-                    case 2: addEquipment(); break;
-                    // case 3: printItems(inventory.search(readLine("Name contains: "))); break;
+                    case 0: 
+                        System.out.println("Goodbye. Session data is discarded."); return;
+                    case 1: 
+                        inventory.list(); break;
+                    
+                    case 2: 
+                        inventory.add(readLine("Name: "), Category.valueOf(readLine("Category (COMPUTER/AUDIO/TOOL): ")), readInt("Total units: ")); break;
+                    
+                    case 3: 
+                        findEquipment(readInt("Equipment ID : ")); break;
+                        
                     // this is the case where we register a loan, and it takes in the borrower ID, 
                     // equipment ID, and quantity as parameters.
                     case 4:
@@ -121,18 +124,19 @@ public final class Main {
         }
     }
 
-    private void addEquipment() {
-        String name = readLine("Name: ");
-        String categoryText = readLine("Category (COMPUTER/AUDIO/TOOL): ");
-        Category category;
-        try {
-            category = Category.valueOf(categoryText.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Use COMPUTER, AUDIO or TOOL.");
-        }
-        Equipment item = inventory.add(name, category, readInt("Total units: "));
-        System.out.println("Added New Equipment " + item.getName() + ".");
-    }
+    // private void addEquipment() {
+        
+    //     String name = readLine("Name: ");
+    //     String categoryText = readLine("Category (COMPUTER/AUDIO/TOOL): ");
+    //     Category category;
+    //     try {
+    //         category = Category.valueOf(categoryText.trim().toUpperCase(Locale.ROOT));
+    //     } catch (IllegalArgumentException exception) {
+    //         throw new IllegalArgumentException("Use COMPUTER, AUDIO or TOOL.");
+    //     }
+    //     Equipment item = inventory.add(name, category, readInt("Total units: "));
+    //     System.out.println("Added New Equipment " + item.getName() + ".");
+    // }
 
     private void addBorrower(){
         // use a try and except block here to return a custome exception
@@ -189,6 +193,20 @@ public final class Main {
             System.out.println("Borrower Type: " + foundBorrower.getBorrowerType());
         } else {
             System.out.println("Borrower with the ID : " + borrowerId + " not found.");
+        }
+    }
+
+    private void findEquipment(int equipmentId){
+        Equipment foundEquipment = inventory.find(equipmentId);
+        if (foundEquipment != null) {
+            System.out.println("Equipment ID: " + foundEquipment.getId());
+            System.out.println("Equipment Name: " + foundEquipment.getName());
+            System.out.println("Equipment Category: " + foundEquipment.getCategory());
+            System.out.println("Total: " + foundEquipment.getTotal());
+            System.out.println("Available: " + foundEquipment.getAvailable());
+            System.out.println("Borrowed: " + foundEquipment.getBorrowed());
+        } else {
+            System.out.println("Equipment with the ID : " + equipmentId + " not found.");
         }
     }
 
