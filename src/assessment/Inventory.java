@@ -14,17 +14,7 @@ import java.util.Locale;
 public class Inventory{
 
     public List<Equipment> equipments = new ArrayList<>();
-    // private Category category;
-    // private final List<Equipment> equipments = new ArrayList<>();
 
-    // private int nextId = 1;
-
-    // public Equipment add(String name, Category category, int quantity) {
-    //     Equipment item = new Equipment(nextId, name, category, quantity);
-    //     equipments.add(item);
-    //     nextId++;
-    //     return item;
-    // }
 
     public void add(String name, Category category, int quantity){
 
@@ -51,7 +41,7 @@ public class Inventory{
 
     }
 
-
+    // to return all the inventories in the db
     public List<Equipment> allEquipments() {
 
         List<Equipment> equipments = new ArrayList<>();
@@ -86,7 +76,7 @@ public class Inventory{
         return equipments;
     }
 
-    
+    // this is the method responsible for adding new equipments to the inventory.
     public Equipment find(int equipmentId) {
         try (Connection connection = ConnectionConfig.getConnection()){
             String searchEquipment = """
@@ -114,18 +104,6 @@ public class Inventory{
 
         } catch (SQLException e){throw new RuntimeException("No Equipment with ID " + equipmentId);}
     }
-
-    // public List<Equipment> search(String query) {
-    //     if (query == null || query.isBlank()) {
-    //         throw new IllegalArgumentException("Search text cannot be blank.");
-    //     }
-    //     List<Equipment> matches = new ArrayList<>();
-    //     String normalized = query.trim().toLowerCase(Locale.ROOT);
-    //     for (Equipment item : equipments) {
-    //         if (item.getName().toLowerCase(Locale.ROOT).contains(normalized)) matches.add(item);
-    //     }
-    //     return matches;
-    // }
 
     public void borrow(int id, int quantity) {
          find(id).borrow(quantity); 

@@ -28,16 +28,6 @@ public class Equipment {
         this.borrowed=borrowed;
     }
 
-    // public Equipment(int id, String name, Category category, int total){
-    //     this.id = id;
-    //     this.category = category;
-    //     this.total = total;
-    //     this.available=available;
-    //     this.name=name;
-    //     this.borrowed = borrowed;
-    // }
- 
-
     public int getId() { return id; }
     public String getName() { return name; }
     public Category getCategory() { return category; }

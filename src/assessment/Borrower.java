@@ -12,11 +12,9 @@ public class Borrower {
     private final List<Borrower> borrowers = new ArrayList<>();
 
     // here, we have a private fileds for the Borrower class, 
-    // including borrowerName, borrowerType, totalOutstanding, and nextId, encapsulation type shii.
     private String borrowerName;
     private BorrowerTypes borrowerType;
     private int totalOutstanding; 
-    // private Connection connection = ConnectionConfig.getConnection(); // i made this private, what is the effect if i made it public so 
     private int id;
 
     // Yeah, the constructor, i believe we all know what this means, right?
@@ -30,11 +28,11 @@ public class Borrower {
 
     public Borrower (){}
 
-
     public int getBorrowerId(){
         return id;
     }
 
+    // this is the method responsible for adding a new borrower to the db.
     public void addBorrower(String borrowerName, BorrowerTypes borrowerType, int totalOutstanding) {
         
         try(Connection connection = ConnectionConfig.getConnection()){ // try-with resources automatically close the connection
@@ -57,6 +55,7 @@ public class Borrower {
             throw new RuntimeException("Unable to insert borrower.", e);}
     }
 
+    // this is the core method responsible for finding the borrower and retutning the borrower details
     public Borrower find(int borrowerId) {
         try (Connection connection = ConnectionConfig.getConnection()){
             String searchBorrower = """

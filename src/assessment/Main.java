@@ -25,7 +25,6 @@ public final class Main {
         // this.loanPolicy = loanPolicy;
         this.inventorySummary = inventorySummary;
         this.categorySummary = categorySummary;
-        // this.connectionConfig = connectionConfig;
     }
 
     public static void main(String[] args) {
@@ -54,8 +53,6 @@ public final class Main {
         try (Scanner scanner = new Scanner(System.in)) {
             new Main(scanner, inventory, borrower, loan, inventorySummary, 
                             categorySummary).run();
-            // new Main(scanner, inventory, borrower, loanPolicy, inventorySummary, 
-            //             categorySummary, connectionConfig).run();
         }
     }
 
@@ -82,7 +79,6 @@ public final class Main {
                     // equipment ID, and quantity as parameters.
                     case 4:
                         loan.registerLoan(readInt("Borrower ID: "), readInt("Equipment ID: "), readInt("Quantity: "));
-                        System.out.println("Borrowed successfully.");
                         break;
 
                     // case 5:
@@ -101,6 +97,7 @@ public final class Main {
                     //     break;
 
                     case 8:
+                        // search for a borrower, provided the borrower ID.
                         findBorrower(readInt("Enter the borrower ID: "))
 ;
                         // System.out.println("Borrower Details: " + br);
@@ -126,33 +123,6 @@ public final class Main {
         }
     }
 
-    // private void addEquipment() {
-        
-    //     String name = readLine("Name: ");
-    //     String categoryText = readLine("Category (COMPUTER/AUDIO/TOOL): ");
-    //     Category category;
-    //     try {
-    //         category = Category.valueOf(categoryText.trim().toUpperCase(Locale.ROOT));
-    //     } catch (IllegalArgumentException exception) {
-    //         throw new IllegalArgumentException("Use COMPUTER, AUDIO or TOOL.");
-    //     }
-    //     Equipment item = inventory.add(name, category, readInt("Total units: "));
-    //     System.out.println("Added New Equipment " + item.getName() + ".");
-    // }
-
-    private void addBorrower(){
-        // use a try and except block here to return a custom exception
-        // if an illegal argument is passed for the borrower type when adding a borrower
-        try{
-            BorrowerTypes type = BorrowerTypes.valueOf(readLine("Borrower's Type: ").toUpperCase());
-            borrower.addBorrower(readLine("Borrower's Name: "), type, readInt("Enter Borrower Outstanding: "));
-        } 
-        
-        catch (IllegalArgumentException e){
-            System.out.println("Invalid borrower type. Please enter STUDENT or STAFF.");
-        }
-    }
-
     private String readLine(String prompt) {
         System.out.print(prompt);
         if (!input.hasNextLine()) throw new EndOfInputException();
@@ -167,14 +137,18 @@ public final class Main {
         }
     }
 
-    // private void printItems(List<Equipment> items) {
-    //     if (items.isEmpty()) { System.out.println("No equipment found."); return; }
-    //     System.out.printf("%-5s %-24s %-10s %8s %10s %9s%n", "ID", "Name", "Category", "Total", "Available", "Borrowed");
-    //     for (Equipment item : items) {
-    //         System.out.printf("%-5d %-24s %-10s %8d %10d %9d%n", item.getId(), item.getName(),
-    //                 item.getCategory(), item.getTotal(), item.getAvailable(), item.getBorrowed());
-    //     }
-    // }
+    // this is the method that handles the addition of new borrowers into the db
+    private void addBorrower(){
+        // use a try and except block here to return a custom exception
+        // if an illegal argument is passed for the borrower type when adding a borrower
+        try{
+            BorrowerTypes type = BorrowerTypes.valueOf(readLine("Borrower's Type: ").toUpperCase());
+            borrower.addBorrower(readLine("Borrower's Name: "), type, readInt("Enter Borrower Outstanding: "));
+       
+        } catch (IllegalArgumentException e){
+            System.out.println("Invalid borrower type. Please enter STUDENT or STAFF.");
+        }
+    }
 
     // this too , it prints all the borrowers that have been registered in the system,
     // and it does this by taking in a list of borrowers as a parameter.
@@ -235,7 +209,9 @@ public final class Main {
         System.out.println("----------------------------------------------------------------");
     }
 
-
+    // this method is responsible for fetching/finding equipment
+    // provided the equipment ID and returing the details or an exception if the 
+    // ID is not found.
     private void findEquipment(int equipmentId){
         Equipment foundEquipment = inventory.find(equipmentId);
         if (foundEquipment != null) {
@@ -250,32 +226,34 @@ public final class Main {
         }
     }
 
+    
+    //  this helps format the listing of all equipments on the database in a tabular format.
     private void listEquipments(List<Equipment> equipments) {
 
-    if (equipments == null || equipments.isEmpty()) {
-        System.out.println("No equipment found.");
-        return;
-    }
+        if (equipments == null || equipments.isEmpty()) {
+            System.out.println("No equipment found.");
+            return;
+        }
 
-    System.out.println("\nEQUIPMENT DETAILS");
-    System.out.println("--------------------------------------------------------------------------");
+        System.out.println("\nEQUIPMENT DETAILS");
+        System.out.println("--------------------------------------------------------------------------");
 
-    System.out.printf("%-8s %-25s %-15s %-10s %-12s %-10s%n",
-        "ID", "NAME", "CATEGORY", "TOTAL", "AVAILABLE", "BORROWED");
+        System.out.printf("%-8s %-25s %-15s %-10s %-12s %-10s%n",
+            "ID", "NAME", "CATEGORY", "TOTAL", "AVAILABLE", "BORROWED");
 
-    System.out.println("--------------------------------------------------------------------------");
+        System.out.println("--------------------------------------------------------------------------");
 
-    for (Equipment equipment : equipments) {
-        System.out.printf("%-8d %-25s %-15s %-10d %-12d %-10d%n",
-            equipment.getId(),
-            equipment.getName(),
-            equipment.getCategory(),
-            equipment.getTotal(),
-            equipment.getAvailable(),
-            equipment.getBorrowed());
-    }
+        for (Equipment equipment : equipments) {
+            System.out.printf("%-8d %-25s %-15s %-10d %-12d %-10d%n",
+                equipment.getId(),
+                equipment.getName(),
+                equipment.getCategory(),
+                equipment.getTotal(),
+                equipment.getAvailable(),
+                equipment.getBorrowed());
+        }
 
-    System.out.println("--------------------------------------------------------------------------");
+        System.out.println("--------------------------------------------------------------------------");
     }
 
     // Alrighty!!! this method here, it prints all the loans that have been registered in the system.

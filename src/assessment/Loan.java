@@ -3,7 +3,6 @@ package assessment;
 import java.util.List;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
@@ -33,23 +32,6 @@ final public class Loan {
         this.originalQuantity = 0;
     }
 
-    // this constructor is used to create a new loan with the specified loanId, borrower, equipment, and quantity 
-    // in the addLoan method, we will create a new loan using this constructor and add it to the loans list
-    private Loan(int loanId, Borrower borrower, Equipment equipment, int quantity) {
-        this.loans = List.of();
-        this.inventory = null;
-        this.borrowerManager = null;
-        this.loanPolicy = null;
-        this.loanId = loanId;
-        this.borrower = borrower;
-        this.equipment = equipment;
-        this.originalQuantity = quantity;
-        this.outstandingQuantity = quantity;
-    }
-
-    // initialize a variable to keep track of the next loan ID incremented for each new loan created
-    private int nextLoanId = 1;
-   
     // initialize the method, you know, encapulation type shii.
     public int getLoanId() { return loanId; }
     public Borrower getBorrower() { return borrower; }
@@ -62,63 +44,139 @@ final public class Loan {
     // the implemtatin was done with ternary operator, cool, innit?
     public boolean isOpen() { return outstandingQuantity > 0; }
 
-    // woooooooah! this is the method that registers a new loan. 
-    // It takes in the borrower ID, equipment ID, and the quantity of items to be borrowed.
-    // It first finds the borrower and equipment using their respective managers. Then it checks if the
-    // borrower is allowed to borrow the specified quantity based on their type (student or staff) 
-    // and the equipment's availability. If all checks pass, it creates a new Loan object, 
-    // updates the equipment's available quantity, adds the loan to the list of loans, and increments
-    // the borrower's total outstanding quantity.
-    // If any of the checks fail, it throws an IllegalArgumentException with an appropriate message
-    // public void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
     public void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
 
+        // Retrieve the borrower and equipment records using their respective IDs.
         Borrower borrower = borrowerManager.find(borrowerId);
         Equipment equipment = inventory.find(equipmentId);
-        int borrowerLimit = loanPolicy.borrowingLimit(borrower.getBorrowerType());
 
-        // try(Connection connection = ConnectionConfig.getConnection()){
-        // }
-        
-        if ((borrower.getBorrowerOutstanding() + loanQuantity) > borrowerLimit) {
-                throw new IllegalArgumentException("Borrowing limit exceeded. Maximum allowed: " 
-                        + borrowerLimit);
+        if (borrower == null) {
+            throw new IllegalArgumentException("Borrower not found.");
+                    }
+
+        if (equipment == null) {
+            throw new IllegalArgumentException("Equipment not found.");
         }
 
-        // Check equipment availability
+        // Get the maximum borrowing limit allowed for the borrower's category.
+        int borrowerLimit = loanPolicy.borrowingLimit(borrower.getBorrowerType());
+
+        // Check whether the new loan would exceed the borrower's permitted borrowing limit.
+        // The existing outstanding quantity is added to the requested loan quantity.
+        if ((borrower.getBorrowerOutstanding() + loanQuantity) > borrowerLimit) {
+            throw new IllegalArgumentException(
+                    "Borrowing limit exceeded. Maximum allowed: "
+                            + borrowerLimit + " for Borrower: " + borrower.getBorrowerName());
+        }
+
+        // Ensure the requested quantity is positive and does not exceed the available equipment stock.
         if ((loanQuantity <= 0) || loanQuantity > equipment.getAvailable()) {
             throw new IllegalArgumentException(
                     "Quantity must be positive and no greater than available stock. The current available stock for "
                             + equipment.getName() + " is: " + equipment.getAvailable());
         }
 
-        // Loan loan = new Loan(nextLoanId, borrower, equipment, loanQuantity);
-        equipment.borrow(loanQuantity);
-
-        addLoan(borrowerId, equipmentId, loanQuantity, isOpen());
-        // loans.add(loan);
-        borrower.setBorrowerOutstanding(borrower.getBorrowerOutstanding() + loanQuantity);
-        // nextLoanId++;
+        // Proceed with creating the loan and updating the related database records.
+        // The addLoan method handles the database transaction, including equipment quantities,
+        // the borrower's outstanding balance and the new loan record.
+        addLoan(borrowerId, equipmentId, loanQuantity);
     }
 
+    private void addLoan(int borrowerId, int equipmentId, int loanQuantity) {
 
-    private void addLoan(int borrowerId, int equipmentId, int loanQuantity, Boolean loanStatus){
+        // Prevent invalid loan quantities from being processed.
+        if (loanQuantity <= 0) {
+            System.out.println("Loan quantity must be greater than zero.");
+            return;
+        }
 
-        try(Connection connection = ConnectionConfig.getConnection()){
+        try (Connection connection = ConnectionConfig.getConnection()) {
 
-            String loanInsertQuery = """
-                                INSERT INTO loan (borrower_id, equipment_id, loan_quantity)   
-                                VALUES(?, ?, ?, ?, ?, ?)
-                            """;
-            PreparedStatement statement = connection.prepareStatement(loanInsertQuery);
+            // Disable auto-commit so all database operations can be treated as one transaction.
+            // Changes will only be saved permanently when the transaction is committed.
+            connection.setAutoCommit(false);
 
-            statement.setInt(1, borrowerId);
-            statement.setInt(2, equipmentId);
-            statement.setInt(3, loanQuantity);
-            statement.setBoolean(4, loanStatus);
-  
-            statement.executeQuery();
-        } catch (SQLException e){System.out.println("An Error Occured: " + e);}
+            try {
+
+                // Reduce the available equipment quantity and increase the borrowed quantity.
+                // The availability condition prevents borrowers from taking more than what is in stock.
+                String updateEquipmentQuery = """
+                        UPDATE equipment
+                        SET available_quantity = available_quantity - ?,
+                            borrowed_quantity = borrowed_quantity + ?
+                        WHERE equipment_id = ?
+                        AND available_quantity >= ?
+                        """;
+
+                // Add the newly borrowed quantity to the borrower's existing outstanding balance.
+                String updateOutstandingQuery = """
+                        UPDATE borrower
+                        SET total_outstanding = total_outstanding + ?
+                        WHERE borrower_id = ?
+                        """;
+
+                // Create a loan record to keep track of the equipment borrowed and its current status.
+                String loanInsertQuery = """
+                        INSERT INTO loan (borrower_id, equipment_id, loan_quantity, is_open)
+                        VALUES (?, ?, ?, ?)
+                        """;
+
+                // Prepare the SQL statements for execution within the same transaction.
+                try (PreparedStatement equipmentStatement = connection.prepareStatement(updateEquipmentQuery);
+                    PreparedStatement borrowerStatement = connection.prepareStatement(updateOutstandingQuery);
+                    PreparedStatement loanStatement = connection.prepareStatement(loanInsertQuery)) {
+
+                    // Update equipment quantities and check whether the requested quantity is available.
+                    equipmentStatement.setInt(1, loanQuantity);
+                    equipmentStatement.setInt(2, loanQuantity);
+                    equipmentStatement.setInt(3, equipmentId);
+                    equipmentStatement.setInt(4, loanQuantity);
+
+                    int equipmentUpdated = equipmentStatement.executeUpdate();
+
+                    // Stop the transaction if the equipment does not exist or there is insufficient stock.
+                    if (equipmentUpdated == 0) {
+                        throw new SQLException("Equipment not found or insufficient available quantity.");
+                    }
+
+                    // Update the borrower's outstanding balance with the newly borrowed quantity.
+                    borrowerStatement.setInt(1, loanQuantity);
+                    borrowerStatement.setInt(2, borrowerId);
+
+                    int borrowerUpdated = borrowerStatement.executeUpdate();
+
+                    // Stop the transaction if the specified borrower does not exist.
+                    if (borrowerUpdated == 0) {
+                        throw new SQLException("Borrower not found.");
+                    }
+
+                    // Insert the loan details and mark the loan as open since the equipment has not been returned.
+                    loanStatement.setInt(1, borrowerId);
+                    loanStatement.setInt(2, equipmentId);
+                    loanStatement.setInt(3, loanQuantity);
+                    loanStatement.setBoolean(4, true);
+
+                    loanStatement.executeUpdate();
+
+                    // Save all three database changes once every operation has completed successfully.
+                    connection.commit();
+
+                    System.out.println("Loan successfully created.");
+
+                }
+
+            } catch (SQLException e) {
+
+                // Undo all changes made during the transaction if any operation fails.
+                connection.rollback();
+
+                // Pass the exception to the outer catch block for error handling.
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            System.out.println("An Error Occurred: " + e.getMessage());
+        }
     }
 
     // yeah, this bro here, he well, finds a loan based on the specified identifier, and then bro
