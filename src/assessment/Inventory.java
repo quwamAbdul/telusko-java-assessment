@@ -11,7 +11,7 @@ import java.util.Locale;
 
 /** Business rules live here, independent of terminal input/output. */
 // public final class Inventory {
-public final class Inventory{
+public class Inventory{
 
     public List<Equipment> equipments = new ArrayList<>();
     // private Category category;
@@ -52,28 +52,38 @@ public final class Inventory{
     }
 
 
-    public void list() {
-        try(Connection connection = ConnectionConfig.getConnection()){
+    public List<Equipment> allEquipments() {
+
+        List<Equipment> equipments = new ArrayList<>();
+
+        try (Connection connection = ConnectionConfig.getConnection()) {
 
             String query = """
                                 SELECT * FROM equipment
-                            """; 
+                            """;
 
             Statement statement = connection.createStatement();
 
             ResultSet rs = statement.executeQuery(query);
 
-            while (rs.next()){
-                System.out.println("(ID: " + rs.getInt("equipment_id") + ", Name: " +
-                                    rs.getString("equipment_name") + ", Category: " +
-                                    rs.getString("category") + ", Total Quantity: " +
-                                    rs.getInt("total_quantity") + ", Available: " +
-                                    rs.getInt("available_quantity") + ", Borrowed: " +
-                                    rs.getInt("borrowed_quantity") + ")");
+            while (rs.next()) {
+                equipments.add(new Equipment(
+                    rs.getInt("equipment_id"),
+                    rs.getString("equipment_name"),
+                    Category.valueOf(rs.getString("category")),
+                    rs.getInt("total_quantity"),
+                    rs.getInt("available_quantity"),
+                    rs.getInt("borrowed_quantity")
+                ));
             }
 
-        } catch (SQLException e){e.printStackTrace();}
+            return equipments;
 
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return equipments;
     }
 
     

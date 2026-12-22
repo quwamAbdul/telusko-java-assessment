@@ -86,7 +86,7 @@ public class Borrower {
     }
     // a method to list all borrowers, this will return a copy of the list of borrowers,
     // so that the original list cannot be modified outside of this class.
-    public void allBorrowers() { 
+    public List<Borrower> allBorrowers() { 
 
         try(Connection connection = ConnectionConfig.getConnection()){
 
@@ -96,16 +96,19 @@ public class Borrower {
 
             Statement statement = connection.createStatement();
 
-            ResultSet rs = statement.executeQuery(query);
+            ResultSet result = statement.executeQuery(query);
 
-            while (rs.next()){
-                System.out.println("(ID: " + rs.getInt("borrower_id") + ", Name: " +
-                                    rs.getString("borrower_name") + ", TYPE: " +
-                                    rs.getString("borrower_type") + ", Total Outstanding: " +
-                                    rs.getInt("total_outstanding") + ")");
-            }
-
+            while (result.next()){
+                borrowers.add(new Borrower(
+                        result.getInt("borrower_id"),
+                        result.getString("borrower_name"),
+                        BorrowerTypes.valueOf(result.getString("borrower_type")),
+                        result.getInt("total_outstanding")
+                ));
+            } return borrowers;
+            
         } catch (SQLException e){e.printStackTrace();}
+        return null;
      }
 
 
