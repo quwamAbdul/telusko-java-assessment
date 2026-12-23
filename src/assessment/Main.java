@@ -60,7 +60,7 @@ public final class Main {
 
         System.out.println("Equipment Lending Desk — in-memory Java CLI");
         while (true) {
-            System.out.println("\n 1 Equipment List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Find Borrowers | 9 Category Summary | 10 Add Borrower |11 List Borrowers | 0 Exit");
+            System.out.println("\n 1 Equipment List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Find Borrowers | 9 Category Summary | 10 Add Borrower |11 List Borrowers | 12 Find Loan | 0 Exit");
             try {
                 int choice = readInt("Choose: ");
                 switch (choice) {
@@ -112,6 +112,9 @@ public final class Main {
 
                     case 11:
                         listBorrowers(borrower.allBorrowers());
+
+                    case 12:
+                        findLoan(readInt("Enter A Loan ID: "));
                     default: System.out.println("Choose an option from 0 to 8.");
                 }
             } catch (EndOfInputException exception) {
@@ -183,6 +186,29 @@ public final class Main {
         } else {
             System.out.println("Borrower with the ID : " + borrowerId + " not found.");
         }
+    }
+
+    private void findLoan(int loanId) {
+
+        Loan foundLoan = loan.find(loanId);
+
+        if (foundLoan == null) {
+            System.out.println("Loan with ID " + loanId + " not found.");
+            return;
+        }
+
+        Borrower borrow = borrower.find(foundLoan.getBorrowerId());
+        Equipment equipment = inventory.find(foundLoan.getEquipmentId());
+
+        System.out.println("\nLOAN DETAILS");
+        System.out.println("----------------------------------------");
+
+        System.out.println("Loan ID: " + foundLoan.getLoanId());
+        System.out.println("Borrower Name: " + borrow.getBorrowerName());
+        System.out.println("Equipment: " + equipment.getName());
+        System.out.println("Quantity: " + foundLoan.getOutstandingQuantity());
+
+        System.out.println("----------------------------------------");
     }
 
     // this helps format the listing of all borrowers in a tabular format.

@@ -3,6 +3,7 @@ package assessment;
 import java.util.List;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
@@ -10,33 +11,52 @@ final public class Loan {
 
     // create all the necessary fields for the Loan class
     private final LoanPolicy loanPolicy;
-    private final List<Loan> loans; // List to store all the loans
-    private final Inventory inventory; // Reference to the Inventory class to access equipment
-    private final Borrower borrowerManager; 
+    // private final List<Loan> loans; // List to store all the loans
+    private Inventory inventory; // Reference to the Inventory class to access equipment
+    // private final Borrower borrowerManager; 
     private final int loanId; // Unique identifier for each loan
-    private final Borrower borrower; // Reference to the Borrower class to access borrower details
-    private final Equipment equipment; // Reference to the Equipment class to access equipment details
-    private final int originalQuantity; // The original quantity of equipment borrowed
+    private Borrower borrowers; // Reference to the Borrower class to access borrower details
+    private Equipment equipment; // Reference to the Equipment class to access equipment details
+    // private final int originalQuantity; // The original quantity of equipment borrowed
     private int outstandingQuantity; // The remaining quantity of equipment that has not been returned
+    private int borrowerId;
+    private int equipmentId;
+    private int loanQuantity;
+    private Boolean loanStatus;
+
 
     // Constructor for the Loan class that initializes the loans list, inventory, and borrowerManager
     // this will be initialized in the main class and passed to the Loan class (inventory, borrowerManager)
-    public Loan(Inventory inventory, Borrower borrowerManager, LoanPolicy loanPolicy) {
-        this.loans = new ArrayList<>();
+
+    // public Loan(int )
+    public Loan(Inventory inventory, Borrower borrower, LoanPolicy loanPolicy) {
+        // this.loans = new ArrayList<>();
         this.inventory = inventory;
-        this.borrowerManager = borrowerManager;
+        this.borrowers = borrower;
         this.loanPolicy = loanPolicy;
         this.loanId = 0;
-        this.borrower = null;
-        this.equipment = null;
-        this.originalQuantity = 0;
+        // this.borrower = null;
+        // this.equipment = null;
+        // this.originalQuantity = 0;
+    }
+
+
+    public Loan(int loan_id, int borrower_id, int equipment_id, int loan_quantity, Boolean loan_status){
+        this.loanId = loan_id;
+        this.borrowerId = borrower_id;
+        this.equipmentId = equipment_id;
+        this.loanQuantity = loan_quantity;
+        this.loanStatus = loan_status;
+        this.loanPolicy = null;
     }
 
     // initialize the method, you know, encapulation type shii.
     public int getLoanId() { return loanId; }
-    public Borrower getBorrower() { return borrower; }
+    public Borrower getBorrower() { return borrowers; }
+    public int getBorrowerId() { return borrowerId; }
+    public int getEquipmentId() { return equipmentId; }
     public Equipment getEquipment() { return equipment; }
-    public int getOriginalQuantity() { return originalQuantity; }
+    // public int getOriginalQuantity() { return originalQuantity; }
     public int getOutstandingQuantity() { return outstandingQuantity; }
 
     // and yeah, this is interesting. An addition to indicate if the loan is still open or all outstanding units
@@ -47,7 +67,7 @@ final public class Loan {
     public void registerLoan(int borrowerId, int equipmentId, int loanQuantity) {
 
         // Retrieve the borrower and equipment records using their respective IDs.
-        Borrower borrower = borrowerManager.find(borrowerId);
+        Borrower borrower = borrowers.find(borrowerId);
         Equipment equipment = inventory.find(equipmentId);
 
         if (borrower == null) {
@@ -185,7 +205,7 @@ final public class Loan {
     //  If any of the checks fail, he throws an IllegalArgumentException with an appropriate message.
 
     public void returnUnits(int loanId, int quantity) {
-        Loan loan = findLoan(loanId);
+        Loan loan = find(loanId);
         if (quantity <= 0 || quantity > loan.outstandingQuantity) {
             throw new IllegalArgumentException(
                     "Quantity must be positive and no greater than the loan's outstanding quantity.");
@@ -194,21 +214,70 @@ final public class Loan {
         loan.equipment.returnUnits(quantity); // can we say this is method overlaoding? 
         // I think so, but I don't know if this is the right term for it, n*gga! lol!
         loan.outstandingQuantity -= quantity;
-        loan.borrower.setBorrowerOutstanding(loan.borrower.getBorrowerOutstanding() - quantity);
+        loan.borrowers.setBorrowerOutstanding(loan.borrowers.getBorrowerOutstanding() - quantity);
     }
 
     // well, this method here, it just returns a copy of the list of all loans that have been registered.
-    public List<Loan> listAllLoans() {
-        return List.copyOf(loans);
-    }
+    // public List<Loan> listAllLoans() {
+    //     return List.copyOf(loans);
+    // }
 
     // this is the function that finds the loan based on the identifier.
     // remember the `returnUnits` method above? yeah, this is the one that is called in that method 
     // to find the loan based on the identifier. Interesting, innit? lol!
-    private Loan findLoan(int id) {
-        for (Loan loan : loans) {
-            if (loan.loanId == id) return loan;
-        }
-        throw new IllegalArgumentException("No loan with ID " + id + ".");
+
+        // this is the core method responsible for finding the borrower and retutning the borrower details
+    public Loan find(int loanId) {
+        try (Connection connection = ConnectionConfig.getConnection()){
+            String searchLoan = """
+                                        SELECT
+                                            l.loan_id,
+                                            l.loan_quantity,
+                                            l.is_open,
+                                            b.borrower_id,
+                                            b.borrower_name,
+                                            b.borrower_type,
+                                            b.total_outstanding,
+                                            e.equipment_id,
+                                            e.equipment_name,
+                                            e.category,
+                                            e.total_quantity,
+                                            e.available_quantity,
+                                            e.borrowed_quantity
+                                        FROM loan l
+                                        JOIN borrower b ON l.borrower_id = b.borrower_id
+                                        JOIN equipment e ON l.equipment_id = e.equipment_id
+                                        WHERE l.loan_id = ?;
+                                    """;
+
+            PreparedStatement statement = connection.prepareStatement(searchLoan);
+
+            statement.setInt(1, loanId); // pass the loanId to the query's placeholder.
+
+            try (ResultSet result = statement.executeQuery()){
+
+                if (result.next()){
+
+                    return new Loan(
+                            result.getInt("loan_id"),
+                            result.getInt("borrower_id"),
+                            result.getInt("equipment_id"),
+                            result.getInt("loan_quantity"),
+                            result.getBoolean("is_open"));
+                    
+                }
+            } return null;
+
+
+        } catch (SQLException e){e.printStackTrace();}
+        return null;
+
     }
+
+    // private Loan findLoan(int id) {
+    //     for (Loan loan : loans) {
+    //         if (loan.loanId == id) return loan;
+    //     }
+    //     throw new IllegalArgumentException("No loan with ID " + id + ".");
+    // }
 }
