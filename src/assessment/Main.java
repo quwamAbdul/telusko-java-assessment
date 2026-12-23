@@ -81,10 +81,10 @@ public final class Main {
                         loan.registerLoan(readInt("Borrower ID: "), readInt("Equipment ID: "), readInt("Quantity: "));
                         break;
 
-                    // case 5:
-                    //     loan.returnUnits(readInt("Loan ID: "), readInt("Quantity: "));
-                    //     System.out.println("Returned successfully.");
-                    //     break;
+                    case 5:
+                        loan.returnUnits(readInt("Loan ID: "), readInt("Quantity: "));
+                        // System.out.println("Returned successfully.");
+                        break;
 
                     case 6:
                         long[] counts = inventorySummary.summary();
@@ -92,9 +92,9 @@ public final class Main {
                         System.out.printf("Total: %d | Available: %d | Borrowed: %d%n", counts[0], counts[1], counts[2]);
                         break;
 
-                    // case 7:
-                    //     printAllLoans(loan.listAllLoans());
-                    //     break;
+                    case 7:
+                        printLoans(loan.allLoans());
+                        break;
 
                     case 8:
                         // search for a borrower, provided the borrower ID.
@@ -188,6 +188,31 @@ public final class Main {
         }
     }
 
+        // this helps format the listing of all borrowers in a tabular format.
+    private void listBorrowers(List<Borrower> borrowers) {
+        if (borrowers == null || borrowers.isEmpty()) {
+            System.out.println("No borrowers found.");
+            return;
+        }
+
+        System.out.println("\nBORROWER DETAILS");
+        System.out.println("----------------------------------------------------------------");
+        System.out.printf("%-8s %-25s %-15s %-18s%n",
+            "ID", "NAME", "TYPE", "OUTSTANDING");
+        System.out.println("----------------------------------------------------------------");
+
+        for (Borrower borrower : borrowers) {
+            System.out.printf("%-8d %-25s %-15s %-18d%n",
+                borrower.getBorrowerId(),
+                borrower.getBorrowerName(),
+                borrower.getBorrowerType(),
+                borrower.getBorrowerOutstanding());
+        }
+
+        System.out.println("----------------------------------------------------------------");
+    }
+ 
+ 
     private void findLoan(int loanId) {
 
         Loan foundLoan = loan.find(loanId);
@@ -211,28 +236,36 @@ public final class Main {
         System.out.println("----------------------------------------");
     }
 
-    // this helps format the listing of all borrowers in a tabular format.
-    private void listBorrowers(List<Borrower> borrowers) {
-        if (borrowers == null || borrowers.isEmpty()) {
-            System.out.println("No borrowers found.");
+    private void printLoans(List<Loan> loans) {
+
+        if (loans == null || loans.isEmpty()) {
+            System.out.println("No loans found.");
             return;
         }
 
-        System.out.println("\nBORROWER DETAILS");
-        System.out.println("----------------------------------------------------------------");
-        System.out.printf("%-8s %-25s %-15s %-18s%n",
-            "ID", "NAME", "TYPE", "OUTSTANDING");
-        System.out.println("----------------------------------------------------------------");
+        System.out.println("\nLOAN DETAILS");
+        System.out.println("--------------------------------------------------------------------------");
 
-        for (Borrower borrower : borrowers) {
-            System.out.printf("%-8d %-25s %-15s %-18d%n",
-                borrower.getBorrowerId(),
-                borrower.getBorrowerName(),
-                borrower.getBorrowerType(),
-                borrower.getBorrowerOutstanding());
+        System.out.printf("%-8s %-22s %-22s %-10s %-12s%n",
+                "LOAN ID", "BORROWER", "EQUIPMENT", "QUANTITY", "STATUS");
+
+        System.out.println("--------------------------------------------------------------------------");
+
+        for (Loan loan : loans) {
+
+            // Retrieve the borrower and equipment associated with each loan.
+            Borrower borrow = borrower.find(loan.getBorrowerId());
+            Equipment equipment = inventory.find(loan.getEquipmentId());
+
+            System.out.printf("%-8d %-22s %-22s %-10d %-12s%n",
+                    loan.getLoanId(),
+                    borrow.getBorrowerName(),
+                    equipment.getName(),
+                    loan.getOutstandingQuantity(),
+                    loan.getLoanStatus() ? "Open" : "Closed");
         }
 
-        System.out.println("----------------------------------------------------------------");
+        System.out.println("--------------------------------------------------------------------------");
     }
 
     // this method is responsible for fetching/finding equipment

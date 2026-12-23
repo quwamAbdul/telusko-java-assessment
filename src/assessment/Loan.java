@@ -5,19 +5,17 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 
 final public class Loan {
 
     // create all the necessary fields for the Loan class
     private final LoanPolicy loanPolicy;
-    // private final List<Loan> loans; // List to store all the loans
     private Inventory inventory; // Reference to the Inventory class to access equipment
-    // private final Borrower borrowerManager; 
     private final int loanId; // Unique identifier for each loan
     private Borrower borrowers; // Reference to the Borrower class to access borrower details
     private Equipment equipment; // Reference to the Equipment class to access equipment details
-    // private final int originalQuantity; // The original quantity of equipment borrowed
     private int outstandingQuantity; // The remaining quantity of equipment that has not been returned
     private int borrowerId;
     private int equipmentId;
@@ -30,14 +28,11 @@ final public class Loan {
 
     // public Loan(int )
     public Loan(Inventory inventory, Borrower borrower, LoanPolicy loanPolicy) {
-        // this.loans = new ArrayList<>();
         this.inventory = inventory;
         this.borrowers = borrower;
         this.loanPolicy = loanPolicy;
         this.loanId = 0;
-        // this.borrower = null;
-        // this.equipment = null;
-        // this.originalQuantity = 0;
+
     }
 
 
@@ -56,8 +51,8 @@ final public class Loan {
     public int getBorrowerId() { return borrowerId; }
     public int getEquipmentId() { return equipmentId; }
     public Equipment getEquipment() { return equipment; }
-    // public int getOriginalQuantity() { return originalQuantity; }
-    public int getOutstandingQuantity() { return outstandingQuantity; }
+    public Boolean getLoanStatus() { return loanStatus; }
+    public int getOutstandingQuantity() { return loanQuantity; }
 
     // and yeah, this is interesting. An addition to indicate if the loan is still open or all outstanding units
     // have been returned. just check if the outstanding quantity is greater than 0, if so, return true, else false.
@@ -205,16 +200,126 @@ final public class Loan {
     //  If any of the checks fail, he throws an IllegalArgumentException with an appropriate message.
 
     public void returnUnits(int loanId, int quantity) {
+
+        // Retrieve the loan record using the supplied loan ID.
         Loan loan = find(loanId);
-        if (quantity <= 0 || quantity > loan.outstandingQuantity) {
+
+        // Ensure the loan exists before attempting to process a return.
+        if (loan == null) {
+            throw new IllegalArgumentException("Loan with ID " + loanId + " not found.");
+        }
+
+        // Retrieve the IDs of the borrower and equipment associated with this loan.
+        int borrowerId = loan.getBorrowerId();
+        int equipmentId = loan.getEquipmentId();
+
+        // Validate the requested return quantity against the loan's outstanding quantity.
+        if (quantity <= 0 || quantity > loan.getOutstandingQuantity()) {
             throw new IllegalArgumentException(
                     "Quantity must be positive and no greater than the loan's outstanding quantity.");
         }
 
-        loan.equipment.returnUnits(quantity); // can we say this is method overlaoding? 
-        // I think so, but I don't know if this is the right term for it, n*gga! lol!
-        loan.outstandingQuantity -= quantity;
-        loan.borrowers.setBorrowerOutstanding(loan.borrowers.getBorrowerOutstanding() - quantity);
+        try (Connection connection = ConnectionConfig.getConnection()) {
+
+            // Disable auto-commit so all return operations are handled as one transaction.
+            connection.setAutoCommit(false);
+
+            try {
+
+                // Reduce the outstanding loan quantity by the number of units returned.
+                // Automatically close the loan when its outstanding quantity reaches zero.
+                String updateLoanReturns = """
+                        UPDATE loan
+                        SET loan_quantity = loan_quantity - ?,
+                            is_open = CASE
+                                WHEN loan_quantity - ? = 0 THEN FALSE
+                                ELSE TRUE
+                            END
+                        WHERE loan_id = ?
+                        AND loan_quantity >= ?
+                        AND is_open = TRUE
+                        """;
+
+                // Reduce the borrower's outstanding balance by the returned quantity.
+                String updateBorrowerReturn = """
+                        UPDATE borrower
+                        SET total_outstanding = total_outstanding - ?
+                        WHERE borrower_id = ?
+                        AND total_outstanding >= ?
+                        """;
+
+                // Return the equipment to available stock by increasing its available quantity
+                // and reducing the quantity currently borrowed.
+                String updateEquipmentReturn = """
+                        UPDATE equipment
+                        SET available_quantity = available_quantity + ?,
+                            borrowed_quantity = borrowed_quantity - ?
+                        WHERE equipment_id = ?
+                        AND borrowed_quantity >= ?
+                        """;
+
+                // Prepare all three statements for execution within the same transaction.
+                try (PreparedStatement loanUpdateStatement = connection.prepareStatement(updateLoanReturns);
+                    PreparedStatement borrowerUpdateStatement = connection.prepareStatement(updateBorrowerReturn);
+                    PreparedStatement equipmentUpdateStatement = connection.prepareStatement(updateEquipmentReturn)) {
+
+                    // Update the loan record and check that the loan is still open.
+                    loanUpdateStatement.setInt(1, quantity);
+                    loanUpdateStatement.setInt(2, quantity);
+                    loanUpdateStatement.setInt(3, loanId);
+                    loanUpdateStatement.setInt(4, quantity);
+
+                    int loanUpdated = loanUpdateStatement.executeUpdate();
+
+                    // Stop the transaction if the loan does not exist, is closed or has insufficient outstanding units.
+                    if (loanUpdated == 0) {
+                        throw new SQLException("Loan not found, already closed or insufficient outstanding quantity.");
+                    }
+
+                    // Update the borrower's outstanding balance.
+                    borrowerUpdateStatement.setInt(1, quantity);
+                    borrowerUpdateStatement.setInt(2, borrowerId);
+                    borrowerUpdateStatement.setInt(3, quantity);
+
+                    int borrowerUpdated = borrowerUpdateStatement.executeUpdate();
+
+                    // Ensure the borrower record was successfully updated.
+                    if (borrowerUpdated == 0) {
+                        throw new SQLException("Borrower not found or insufficient outstanding balance.");
+                    }
+
+                    // Update equipment quantities to reflect the returned units.
+                    equipmentUpdateStatement.setInt(1, quantity);
+                    equipmentUpdateStatement.setInt(2, quantity);
+                    equipmentUpdateStatement.setInt(3, equipmentId);
+                    equipmentUpdateStatement.setInt(4, quantity);
+
+                    int equipmentUpdated = equipmentUpdateStatement.executeUpdate();
+
+                    // Ensure the equipment record was successfully updated.
+                    if (equipmentUpdated == 0) {
+                        throw new SQLException("Equipment not found or insufficient borrowed quantity.");
+                    }
+
+                    // Save all changes once the loan, borrower and equipment records have been updated successfully.
+                    connection.commit();
+
+                    System.out.println("Equipment returned successfully.");
+
+                }
+
+            } catch (SQLException e) {
+
+                // Undo all database changes if any operation fails.
+                connection.rollback();
+
+                // Pass the exception to the outer catch block for error handling.
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            System.out.println("An Error Occurred: " + e.getMessage());
+        }
     }
 
     // well, this method here, it just returns a copy of the list of all loans that have been registered.
@@ -230,23 +335,8 @@ final public class Loan {
     public Loan find(int loanId) {
         try (Connection connection = ConnectionConfig.getConnection()){
             String searchLoan = """
-                                        SELECT
-                                            l.loan_id,
-                                            l.loan_quantity,
-                                            l.is_open,
-                                            b.borrower_id,
-                                            b.borrower_name,
-                                            b.borrower_type,
-                                            b.total_outstanding,
-                                            e.equipment_id,
-                                            e.equipment_name,
-                                            e.category,
-                                            e.total_quantity,
-                                            e.available_quantity,
-                                            e.borrowed_quantity
+                                        SELECT *
                                         FROM loan l
-                                        JOIN borrower b ON l.borrower_id = b.borrower_id
-                                        JOIN equipment e ON l.equipment_id = e.equipment_id
                                         WHERE l.loan_id = ?;
                                     """;
 
@@ -264,7 +354,6 @@ final public class Loan {
                             result.getInt("equipment_id"),
                             result.getInt("loan_quantity"),
                             result.getBoolean("is_open"));
-                    
                 }
             } return null;
 
@@ -274,10 +363,31 @@ final public class Loan {
 
     }
 
-    // private Loan findLoan(int id) {
-    //     for (Loan loan : loans) {
-    //         if (loan.loanId == id) return loan;
-    //     }
-    //     throw new IllegalArgumentException("No loan with ID " + id + ".");
-    // }
+
+    public List<Loan> allLoans() { 
+        List<Loan> loans = new ArrayList<>();
+
+        try(Connection connection = ConnectionConfig.getConnection()){
+
+            String query = """
+                                SELECT * FROM loan
+                            """; 
+
+            Statement statement = connection.createStatement();
+
+            ResultSet result = statement.executeQuery(query);
+
+            while (result.next()){
+                loans.add(new Loan(
+                            result.getInt("loan_id"),
+                            result.getInt("borrower_id"),
+                            result.getInt("equipment_id"),
+                            result.getInt("loan_quantity"),
+                            result.getBoolean("is_open")));
+            } return loans;
+            
+        } catch (SQLException e){e.printStackTrace();}
+        return loans;
+     }
+
 }
