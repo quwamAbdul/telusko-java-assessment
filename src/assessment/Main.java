@@ -9,22 +9,15 @@ public final class Main {
     private final Inventory inventory;
     private final Borrower borrower;
     private final Loan loan;
-    // private final LoanPolicy loanPolicy;
-    private final InventorySummary inventorySummary;
-    private final CategorySummary categorySummary;
 
 
-    private Main(Scanner input, Inventory inventory, Borrower borrower, Loan loan, 
-                   InventorySummary inventorySummary, 
-                    CategorySummary categorySummary) {
+
+    private Main(Scanner input, Inventory inventory, Borrower borrower, Loan loan) {
         
         this.input = input;
         this.inventory = inventory;
         this.borrower = borrower;
         this.loan = loan;
-        // this.loanPolicy = loanPolicy;
-        this.inventorySummary = inventorySummary;
-        this.categorySummary = categorySummary;
     }
 
     public static void main(String[] args) {
@@ -44,15 +37,10 @@ public final class Main {
         // and quantity as parameters. Here, we are using the first constructor to create a new Loan object, 
         // and passing in the inventory and borrowerManager as parameters. Cool, right?
         // Loan loan = new Loan(inventory, borrower, loanPolicy);
-
-        InventorySummary inventorySummary = new InventorySummary(inventory);
-
-        CategorySummary categorySummary = new CategorySummary(inventory);
         Loan loan = new Loan(inventory, borrower, loanPolicy);
 
         try (Scanner scanner = new Scanner(System.in)) {
-            new Main(scanner, inventory, borrower, loan, inventorySummary, 
-                            categorySummary).run();
+            new Main(scanner, inventory, borrower, loan).run();
         }
     }
 
@@ -60,7 +48,7 @@ public final class Main {
 
         System.out.println("Equipment Lending Desk — in-memory Java CLI");
         while (true) {
-            System.out.println("\n 1 Equipment List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Summary | 7 Loans | 8 Find Borrowers | 9 Category Summary | 10 Add Borrower |11 List Borrowers | 12 Find Loan | 0 Exit");
+            System.out.println("\n 1 Equipment List | 2 Add Equipment | 3 Search | 4 Get Loan | 5 Return | 6 Loans | 7 Find Borrowers | 8 Add Borrower | 9 List Borrowers | 10 Find Loan | 0 Exit");
             try {
                 int choice = readInt("Choose: ");
                 switch (choice) {
@@ -83,37 +71,26 @@ public final class Main {
 
                     case 5:
                         loan.returnUnits(readInt("Loan ID: "), readInt("Quantity: "));
-                        // System.out.println("Returned successfully.");
                         break;
 
                     case 6:
-                        long[] counts = inventorySummary.summary();
-                        // long[] counts = inventory.totals();
-                        System.out.printf("Total: %d | Available: %d | Borrowed: %d%n", counts[0], counts[1], counts[2]);
-                        break;
-
-                    case 7:
                         printLoans(loan.allLoans());
                         break;
 
-                    case 8:
+                    case 7:
                         // search for a borrower, provided the borrower ID.
                         findBorrower(readInt("Enter the borrower ID: "))
 ;
                         // System.out.println("Borrower Details: " + br);
                         break;
 
-                    case 9:
-                        categorySummary.summary();
-                        break;
-
-                    case 10:
+                    case 8:
                         addBorrower();
 
-                    case 11:
+                    case 9:
                         listBorrowers(borrower.allBorrowers());
 
-                    case 12:
+                    case 10:
                         findLoan(readInt("Enter A Loan ID: "));
                     default: System.out.println("Choose an option from 0 to 8.");
                 }
